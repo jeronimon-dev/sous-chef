@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Module = require('node:module');
 
-// main.js hace require('obsidian'): le damos un sustituto mínimo para poder cargarlo en Node.
+// src/main.js hace require('obsidian'): le damos un sustituto mínimo para poder cargarlo en Node.
 const realLoad = Module._load;
 Module._load = function (request, ...rest) {
 	if (request === 'obsidian') {
@@ -15,7 +15,7 @@ Module._load = function (request, ...rest) {
 	}
 	return realLoad.call(this, request, ...rest);
 };
-const { parseDuration, findTimers, parseRecipe, lintRecipe, setLanguage, formatShort } = require('../main.js')._internals;
+const { parseDuration, findTimers, parseRecipe, lintRecipe, setLanguage, formatShort } = require('../src/main.js')._internals;
 setLanguage('es'); // los tests de abajo esperan mensajes en español; los de inglés lo cambian
 
 const span = (s) => {

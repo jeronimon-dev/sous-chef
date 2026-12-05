@@ -117,11 +117,12 @@ Until it's listed in **Settings → Community plugins**, install it manually: do
 
 ## Development
 
-Plain JavaScript, no build step: edit `main.js` and `styles.css` directly.
+Plain JavaScript, no dependencies. The source is `src/main.js`; `npm run build` checks it and copies it to `main.js`, the file Obsidian loads (it isn't committed: releases build it). Edit `styles.css` directly.
 
 ```bash
 npm test                                   # parser, timers and format check
 npm run docs                               # rebuild docs/index.html and docs/en/index.html
+npm run build                              # generate main.js from src/main.js
 sh scripts/install.sh "/path/to/vault"     # copy the plugin into a vault to try it
 ```
 

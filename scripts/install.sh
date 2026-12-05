@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copia el plugin a un vault para probarlo.
+# Copia el plugin a un vault para probarlo. Antes: npm run build (genera main.js).
 # Uso: sh scripts/install.sh "/ruta/al/vault"   (o define OBSIDIAN_VAULT)
 set -e
 VAULT="${1:-$OBSIDIAN_VAULT}"

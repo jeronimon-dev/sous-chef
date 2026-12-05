@@ -27,7 +27,7 @@ jobs:
 
       - run: npm ci
       - run: npm test
-      - run: npm run build
+      - run: npm run build   # generates main.js from src/main.js
 
       - name: Check that manifest.json matches the tag
         run: |
