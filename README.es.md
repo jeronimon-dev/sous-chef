@@ -109,7 +109,7 @@ Para salir, la ✕ de arriba a la izquierda.
 
 ### Revisión de formato
 
-Comprueba, en las notas de la carpeta `Recetas` y en las que tienen un tag `receta/…`:
+Comprueba las notas de las carpetas `Recetas` y `Recipes` (con sus subcarpetas; no recorre el resto de la bóveda). La versión *de la receta actual* sirve para cualquier nota. Revisa:
 
 - que estén las secciones obligatorias y no estén vacías;
 - el tag de tipo y los comensales;

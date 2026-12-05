@@ -1,0 +1,50 @@
+# Publishes a release when a version tag (e.g. 0.2.1) is pushed.
+# The release notes come from the annotated tag's message.
+# The release files get a GitHub artifact attestation, so anyone can check
+# they were built from this repository:
+#   gh attestation verify main.js --repo jeronimon-dev/sous-chef
+name: Release
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+      - name: Check that manifest.json matches the tag
+        run: |
+          version=$(node -p "require('./manifest.json').version")
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "manifest.json says $version but the tag is $GITHUB_REF_NAME"
+            exit 1
+          fi
+
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            main.js
+            manifest.json
+            styles.css
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" main.js manifest.json styles.css --title "$GITHUB_REF_NAME" --notes-from-tag --verify-tag

@@ -131,10 +131,11 @@ const STRINGS = {
 let LANG = 'en';
 let S = STRINGS.en;
 
-/** Idioma de Obsidian: getLanguage() en versiones recientes; si no, el ajuste guardado. */
+/** Idioma de Obsidian: getLanguage() (1.8.7+); en versiones anteriores, el idioma que Obsidian da a moment. */
 function detectLanguage() {
 	try {
-		const raw = typeof obsidian.getLanguage === 'function' ? obsidian.getLanguage() : window.localStorage.getItem('language');
+		const raw = typeof obsidian.getLanguage === 'function' ? obsidian.getLanguage()
+			: obsidian.moment && typeof obsidian.moment.locale === 'function' ? obsidian.moment.locale() : 'en';
 		return String(raw || 'en').toLowerCase().startsWith('es') ? 'es' : 'en';
 	} catch (e) {
 		return 'en';
@@ -1107,15 +1108,24 @@ class ModoCocinaPlugin extends Plugin {
 		new Notice(S.created(folder));
 	}
 
-	isRecipe(file) {
-		if (file.path.startsWith('_templates/')) return false;
-		if (file.path.startsWith('Recetas/') || file.path.startsWith('Recipes/')) return true;
-		const fm = (this.app.metadataCache.getFileCache(file) || {}).frontmatter;
-		return getTags(fm).some((t) => t.startsWith('receta') || t.startsWith('recipe'));
+	/** Recetas de las carpetas «Recetas» y «Recipes». Solo se recorren esas carpetas, no toda la bóveda. */
+	recipeFiles() {
+		const files = [];
+		const walk = (folder) => {
+			for (const child of folder.children || []) {
+				if (child instanceof TFile) { if (child.extension === 'md') files.push(child); }
+				else walk(child);
+			}
+		};
+		for (const name of ['Recetas', 'Recipes']) {
+			const folder = this.app.vault.getAbstractFileByPath(name);
+			if (folder && folder.children) walk(folder);
+		}
+		return files;
 	}
 
 	lintAll() {
-		this.lintFiles(this.app.vault.getMarkdownFiles().filter((f) => this.isRecipe(f)));
+		this.lintFiles(this.recipeFiles());
 	}
 
 	async lintFiles(files) {

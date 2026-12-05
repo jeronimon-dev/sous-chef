@@ -98,7 +98,7 @@ Open a recipe and start cooking in any of these ways:
 | Check the format of the current recipe | The same, for the open note only. |
 | Stop the alarms | Silences ringing timers. |
 
-The format check looks at notes in the `Recipes` or `Recetas` folder and notes with a `recipe/…` or `receta/…` tag. It skips notes tagged `reference` (or `referencia`) and notes with *draft*, *borrador* or *pasar a limpio* in their name.
+The format check looks at the notes inside the `Recipes` and `Recetas` folders (subfolders included); it doesn't go through the rest of your vault. The *current recipe* version works on any note. It skips notes tagged `reference` (or `referencia`) and notes with *draft*, *borrador* or *pasar a limpio* in their name.
 
 ## Known limitations
 
@@ -120,6 +120,8 @@ npm test                                   # parser, timers and format check
 npm run docs                               # rebuild docs/index.html and docs/en/index.html
 sh scripts/install.sh "/path/to/vault"     # copy the plugin into a vault to try it
 ```
+
+To release, bump the version in `manifest.json`, `versions.json` and `package.json`, then push an annotated tag with the release notes as its message (`git tag -a 0.2.1`). The *Release* workflow tests the plugin, attests `main.js`, `manifest.json` and `styles.css`, and publishes the release.
 
 `docs/index.html` (Spanish) and `docs/en/index.html` (English) are the project pages, built from `docs/page.es.html`, `docs/page.en.html`, `docs/page.css` and `docs/demo.js`. They embed the real `main.js` and `styles.css` to run a live demo.
 

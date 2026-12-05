@@ -1,10 +1,11 @@
 {
 	"name": "sous-chef",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"private": true,
 	"description": "Obsidian plugin: cook step by step from your recipe notes.",
 	"license": "MIT",
 	"scripts": {
+		"build": "node --check main.js",
 		"test": "node --test tests/*.test.js",
 		"docs": "node docs/build.js",
 		"install-vault": "sh scripts/install.sh"
