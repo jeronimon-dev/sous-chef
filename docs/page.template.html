@@ -79,8 +79,8 @@ th{font-size:14px;color:var(--soft);font-weight:600}
 td:first-child code{white-space:nowrap;overflow-wrap:normal}
 footer{background:var(--band);color:var(--bandink);font-size:15px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between}
-@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.hero .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "stage" "feats";row-gap:24px}}
-@media(max-width:600px){table{font-size:14px}th,td{padding:8px 6px}.phone{height:660px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{border:0;padding:2px 0}.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--soft);font-size:13px}}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.hero .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "stage" "feats";row-gap:20px}.tag{margin-bottom:0}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:8px 6px}.phone{height:min(640px,calc(100svh - 32px));min-height:520px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{border:0;padding:2px 0}.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--soft);font-size:13px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 /* ---- estilos del plugin (styles.css) ---- */
 /*@@CSS@@*/
@@ -92,9 +92,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-betw
   <div class="copytext">
    <h1>Sous Chef</h1>
    <p class="tag">Tu ayudante de cocina en Obsidian</p>
-   <p class="lead">Abre una receta de tu bóveda y cocina paso a paso: tarjetas grandes, temporizadores que salen solos de la receta y la pantalla siempre encendida mientras tienes las manos en la masa.</p>
   </div>
   <div class="featbox">
+   <p class="lead">Abre una receta de tu bóveda y cocina paso a paso: tarjetas grandes, temporizadores que salen solos de la receta y la pantalla siempre encendida mientras tienes las manos en la masa.</p>
    <ul class="feats">
     <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span><b>Ingredientes primero</b>Una tarjeta para ir marcando lo que ya tienes preparado.</span></li>
     <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span><b>Un paso por tarjeta</b>Letra grande, el siguiente paso asomando debajo y botones o gestos para avanzar.</span></li>
@@ -271,7 +271,7 @@ const module = { exports: {} };
 /* --- Arranque de la demo --- */
 const plugin = new module.exports.default();
 plugin.onload();
-plugin.awake = { mode: 'wakelock', listeners: new Set(), retain() {}, release() {}, acquire() {}, stop() {} };
+plugin.awake = { mode: 'wakelock', listeners: new Set(), retain() {}, release() {}, acquire() {}, stop() {}, onVisibilityChange() {} };
 const tm = plugin.timers;
 const realStart = tm.start.bind(tm);
 const realAdd = tm.add.bind(tm);
