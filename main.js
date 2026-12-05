@@ -5,10 +5,12 @@
  */
 const obsidian = require('obsidian');
 const { Plugin, ItemView, MarkdownRenderer, Modal, Notice, Component, Scope, TFile } = obsidian;
+const normalizePath = obsidian.normalizePath || ((p) => p);
 
 const VIEW_TYPE = 'sous-chef';
 const MIN_TIMER_SECONDS = 20; // Por debajo de esto no se ofrece temporizador (ej. «10 s. / vel. 9»)
 const RECIPE_FOLDER = 'Recetas/';
+const headerActions = new WeakMap(); // vista de nota → botón del gorro
 const RECIPE_TYPES = ['principal', 'postre', 'sopa', 'bebida', 'salsa', 'desayuno', 'dulce', 'conserva', 'guarnición'];
 
 // Vídeo negro de 2 s. en bucle: plan B para mantener la pantalla encendida si no hay Wake Lock.
@@ -271,6 +273,12 @@ function formatShort(seconds) {
 	return seconds < 60 ? `${seconds} s.` : `${Math.floor(seconds / 60)} min. ${seconds % 60} s.`;
 }
 
+/** Valor dinámico vía variable CSS (las normas de Obsidian piden no escribir estilos en línea). */
+function setCssVar(el, name, value) {
+	if (typeof el.setCssProps === 'function') el.setCssProps({ [name]: value });
+	else el.style.setProperty(name, value);
+}
+
 function plainText(md) {
 	return md.replace(/!\[\[[^\]]*\]\]/g, '').replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, '$2')
 		.replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
@@ -311,15 +319,15 @@ class KeepAwake {
 		this.video = null;
 		this.mode = 'off'; // 'wakelock' | 'video' | 'off'
 		this.listeners = new Set();
-		this.onVisible = () => { if (document.visibilityState === 'visible' && this.count > 0) this.acquire(); };
+	}
+	/** El plugin lo llama desde un registerDomEvent(document, 'visibilitychange'). */
+	onVisibilityChange() {
+		if (document.visibilityState === 'visible' && this.count > 0) this.acquire();
 	}
 	emit() { this.listeners.forEach((fn) => fn(this.mode)); }
 	retain() {
 		this.count++;
-		if (this.count === 1) {
-			document.addEventListener('visibilitychange', this.onVisible);
-			this.acquire();
-		}
+		if (this.count === 1) this.acquire();
 	}
 	release() {
 		this.count = Math.max(0, this.count - 1);
@@ -343,11 +351,11 @@ class KeepAwake {
 				return;
 			}
 		} catch (e) {
-			console.warn('[sous-chef] Wake Lock no disponible, uso vídeo', e);
+			// Sin Wake Lock (o denegado): plan B con el vídeo.
 		}
-		this.startVideo();
+		await this.startVideo();
 	}
-	startVideo() {
+	async startVideo() {
 		if (!this.video) {
 			const v = document.createElement('video');
 			v.setAttribute('playsinline', '');
@@ -359,17 +367,19 @@ class KeepAwake {
 			document.body.appendChild(v);
 			this.video = v;
 		}
-		const p = this.video.play();
-		const ok = () => { this.mode = 'video'; this.emit(); };
-		const ko = () => { this.mode = 'off'; this.emit(); };
-		if (p && p.then) p.then(ok, ko); else ok();
+		try {
+			await this.video.play();
+			this.mode = 'video';
+		} catch (e) {
+			this.mode = 'off';
+		}
+		this.emit();
 	}
 	stopVideo() {
 		if (this.video) { this.video.pause(); this.video.remove(); this.video = null; }
 	}
 	stop() {
-		document.removeEventListener('visibilitychange', this.onVisible);
-		if (this.sentinel) { this.sentinel.release().catch(() => {}); this.sentinel = null; }
+		if (this.sentinel) { this.sentinel.release().catch(() => { /* ya liberado */ }); this.sentinel = null; }
 		this.stopVideo();
 		this.mode = 'off';
 		this.emit();
@@ -394,24 +404,28 @@ class TimerManager {
 	emit() { this.listeners.forEach((fn) => fn()); }
 
 	/** Debe llamarse desde un toque del usuario: iOS solo deja reproducir sonido tras un gesto. */
-	unlockAudio() {
+	async unlockAudio() {
+		if (!this.audio) {
+			this.audioUrl = makeBeepUrl();
+			this.audio = new Audio(this.audioUrl);
+			this.audio.preload = 'auto';
+		}
+		if (this.unlocked) return;
+		this.audio.muted = true;
 		try {
-			if (!this.audio) {
-				this.audioUrl = makeBeepUrl();
-				this.audio = new Audio(this.audioUrl);
-				this.audio.preload = 'auto';
-			}
-			if (!this.unlocked) {
-				this.audio.muted = true;
-				const p = this.audio.play();
-				const done = () => { this.audio.pause(); this.audio.currentTime = 0; this.audio.muted = false; this.unlocked = true; };
-				if (p && p.then) p.then(done, () => { this.audio.muted = false; }); else done();
-			}
-		} catch (e) { console.warn('[sous-chef] audio', e); }
+			await this.audio.play();
+			this.audio.pause();
+			this.audio.currentTime = 0;
+			this.unlocked = true;
+		} catch (e) {
+			// El sistema no deja reproducir todavía; se reintenta en el siguiente toque.
+		}
+		this.audio.muted = false;
 	}
 	beep() {
 		if (!this.audio) return;
-		try { this.audio.currentTime = 0; const p = this.audio.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* nada */ }
+		this.audio.currentTime = 0;
+		this.audio.play().catch(() => { /* sin permiso para sonar: queda el aviso visual */ });
 		if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
 	}
 
@@ -545,9 +559,9 @@ class CookingView extends ItemView {
 		this.awakeBtn.onclick = () => {
 			const a = this.plugin.awake;
 			if (a.mode === 'off') a.acquire();
-			new Notice(a.mode === 'wakelock' ? 'Pantalla encendida (Wake Lock).'
-				: a.mode === 'video' ? 'Pantalla encendida (vídeo en bucle).'
-				: 'No se pudo mantener la pantalla encendida. Toca de nuevo para reintentar.');
+			new Notice(a.mode === 'off'
+				? 'No se pudo mantener la pantalla encendida. Toca de nuevo para reintentar.'
+				: 'La pantalla se mantendrá encendida.');
 		};
 		this.progressEl = root.createDiv('mc-progress').createDiv('mc-progress-bar');
 		this.timersEl = root.createDiv('mc-timers');
@@ -593,7 +607,7 @@ class CookingView extends ItemView {
 		if (rect.top < 0 || rect.top >= bottom) return; // desplazada o fuera de pantalla: no tocar
 		// Siempre todo el hueco, para que los botones no cambien de sitio entre tarjetas.
 		// Si el padre sí tiene altura, el max-height: 100% del CSS manda.
-		el.style.height = `${Math.max(240, Math.floor(bottom - rect.top))}px`;
+		setCssVar(el, '--sc-view-height', `${Math.max(240, Math.floor(bottom - rect.top))}px`);
 	}
 
 	setupSwipe(el) {
@@ -639,7 +653,6 @@ class CookingView extends ItemView {
 		const saved = this.plugin.positions[this.filePath];
 		this.index = Math.min(saved || 0, this.cards.length - 1);
 		if (this.cardEl) this.render();
-		this.leaf.updateHeader && this.leaf.updateHeader();
 	}
 
 	go(delta) {
@@ -663,7 +676,7 @@ class CookingView extends ItemView {
 		else counter = 'Fin';
 		this.counterEl.setText(counter);
 		const pct = this.cards.length > 1 ? (this.index / (this.cards.length - 1)) * 100 : 100;
-		this.progressEl.style.width = `${pct}%`;
+		setCssVar(this.progressEl, '--sc-progress', `${pct}%`);
 	}
 
 	renderAwake() {
@@ -886,6 +899,7 @@ class LintModal extends Modal {
 class ModoCocinaPlugin extends Plugin {
 	async onload() {
 		this.awake = new KeepAwake();
+		this.registerDomEvent(document, 'visibilitychange', () => this.awake.onVisibilityChange());
 		this.timers = new TimerManager();
 		this.positions = {}; // ruta → tarjeta actual (durante la sesión)
 		this.checked = {}; // ruta → ingredientes marcados (durante la sesión)
@@ -930,8 +944,9 @@ class ModoCocinaPlugin extends Plugin {
 			this.app.workspace.getLeavesOfType('markdown').forEach((leaf) => {
 				const view = leaf.view;
 				if (!view || typeof view.addAction !== 'function') return;
-				if (view._sousChefAction && view._sousChefAction.isConnected) return;
-				view._sousChefAction = view.addAction('chef-hat', 'Cocinar con Sous Chef', () => { if (view.file) this.openCooking(view.file); });
+				const existing = headerActions.get(view);
+				if (existing && existing.isConnected) return;
+				headerActions.set(view, view.addAction('chef-hat', 'Cocinar con Sous Chef', () => { if (view.file) this.openCooking(view.file); }));
 			});
 		};
 		this.app.workspace.onLayoutReady(addActions);
@@ -945,7 +960,8 @@ class ModoCocinaPlugin extends Plugin {
 		this.awake.stop();
 		this.app.workspace.getLeavesOfType('markdown').forEach((leaf) => {
 			const view = leaf.view;
-			if (view && view._sousChefAction) { view._sousChefAction.remove(); delete view._sousChefAction; }
+			const action = view && headerActions.get(view);
+			if (action) { action.remove(); headerActions.delete(view); }
 		});
 	}
 
@@ -957,11 +973,11 @@ class ModoCocinaPlugin extends Plugin {
 	}
 
 	async newRecipe() {
-		const folder = RECIPE_FOLDER.replace(/\/$/, '');
+		const folder = normalizePath(RECIPE_FOLDER);
 		if (!this.app.vault.getAbstractFileByPath(folder)) await this.app.vault.createFolder(folder);
 		let path;
 		for (let i = 1; ; i++) {
-			path = `${folder}/Nueva receta${i > 1 ? ` ${i}` : ''}.md`;
+			path = normalizePath(`${folder}/Nueva receta${i > 1 ? ` ${i}` : ''}.md`);
 			if (!this.app.vault.getAbstractFileByPath(path)) break;
 		}
 		const file = await this.app.vault.create(path, RECIPE_TEMPLATE);

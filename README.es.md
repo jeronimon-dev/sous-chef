@@ -122,7 +122,7 @@ Ignora las notas con el tag `referencia` y las que tienen *borrador* o *pasar a 
 ## Limitaciones conocidas
 
 - **Avisos con Obsidian cerrado**: un plugin no puede enviar notificaciones del sistema. Los temporizadores suenan mientras Obsidian está abierto (para eso la pantalla se mantiene encendida). Si sales de la app, la cuenta sigue bien y al volver verás si ha terminado.
-- **Pantalla encendida**: se usa la función estándar del navegador (*Wake Lock*) y, si el dispositivo no la tiene, un vídeo invisible en bucle. Si el icono de la esquina muestra una luna, tócalo para reintentar.
+- **Pantalla encendida**: si el icono de la esquina se convierte en una luna, el dispositivo no lo ha permitido; tócalo para reintentar.
 - **Vibración**: iOS no permite vibrar desde Obsidian.
 - El progreso (paso actual e ingredientes marcados) se recuerda mientras Obsidian esté abierto, no entre sesiones.
 

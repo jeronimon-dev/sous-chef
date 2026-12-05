@@ -22,7 +22,7 @@
 	flex-direction: column;
 	flex: 1 1 auto;
 	min-height: 0;
-	height: auto;
+	height: var(--sc-view-height, auto);
 	max-height: 100%;
 	overflow: hidden;
 	padding-top: 0;
@@ -79,6 +79,7 @@
 }
 .sous-chef .mc-progress-bar {
 	height: 100%;
+	width: var(--sc-progress, 0%);
 	background: var(--interactive-accent);
 	transition: width 0.25s ease;
 }

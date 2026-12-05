@@ -7,7 +7,7 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
 const main = read('main.js');
 const css = read('styles.css').replace(/<\/style/gi, '<\\/style');
-const recipe = read('docs/demo-receta.md');
+const recipe = read('docs/receta-de-ejemplo.md');
 let html = read('docs/page.template.html');
 const put = (marker, value) => {
 	if (!html.includes(marker)) throw new Error(`Falta ${marker} en la plantilla`);

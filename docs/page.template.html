@@ -59,7 +59,12 @@ strong{font-weight:700}
 section h2{max-width:22ch}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
 pre{margin:0;padding:18px 20px;border-radius:14px;background:var(--code);border:1px solid var(--rule);overflow-x:auto}
-.copy{float:right;font:600 13px Archivo,sans-serif;padding:8px 12px;min-height:36px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.copy{display:inline-flex;align-items:center;font:600 14px Archivo,sans-serif;padding:8px 14px;min-height:44px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;white-space:nowrap}
+.copy:hover{border-color:var(--accent)}
+.exhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:8px}
+.exhead span{color:var(--soft);font-size:14px}
+.exbtns{display:flex;gap:8px}
+.exnote{font-size:15px;color:var(--soft)}
 table{border-collapse:collapse;width:100%;margin:.4em 0 1em}
 th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
 th{font-size:14px;color:var(--soft);font-weight:600}
@@ -129,8 +134,12 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-betw
     <p>También entiende los encabezados en inglés (<code>Ingredients</code>, <code>Instructions</code>, <code>Notes</code>). Si falta algo obligatorio, Sous Chef te dice qué y no arranca a medias.</p>
     <p>El comando <b>Nueva receta</b> crea una nota con esta plantilla, lista para rellenar.</p>
    </div>
-   <div>
-    <button class="copy" id="copy" type="button">Copiar</button>
+   <div class="example">
+    <div class="exhead">
+     <div><h3>Receta de ejemplo</h3><span>Crema de calabaza · <code>receta-de-ejemplo.md</code></span></div>
+     <div class="exbtns"><button class="copy" id="copy" type="button">Copiar</button><a class="copy" href="receta-de-ejemplo.md" download="Crema de calabaza.md">Descargar .md</a></div>
+    </div>
+    <p class="exnote">Es la receta de la demo de arriba. Guárdala en tu carpeta <code>Recetas</code> y ábrela con Sous Chef para probar.</p>
     <pre><code id="src"></code></pre>
    </div>
   </div>
@@ -180,7 +189,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-betw
    <div>
     <h2>Bueno saber</h2>
     <p><b>Avisos con la app cerrada.</b> Un plugin no puede enviar notificaciones del sistema: los temporizadores suenan con Obsidian abierto, que para eso la pantalla no se apaga. Si sales, la cuenta sigue bien y al volver ves si ha terminado.</p>
-    <p><b>Pantalla encendida.</b> Usa la función estándar del dispositivo y, si no la tiene, un truco con un vídeo invisible. El sol de la esquina indica que está activa.</p>
+    <p><b>Pantalla encendida.</b> No se apaga mientras la receta está abierta. Si el sol de la esquina se convierte en una luna, el dispositivo no lo ha permitido: tócala para reintentar.</p>
     <p><b>Sin vibración en iPhone.</b> iOS no deja vibrar desde Obsidian.</p>
     <p><b>El progreso</b> (paso actual e ingredientes marcados) se recuerda mientras Obsidian esté abierto.</p>
    </div>
@@ -242,7 +251,7 @@ const app = {
 };
 const obsidian = {
   TFile,
-  Plugin: class { constructor() { this.app = app; } registerView(t, f) { this.factory = f; } addRibbonIcon() {} addCommand() {} registerEvent() {} },
+  Plugin: class { constructor() { this.app = app; } registerView(t, f) { this.factory = f; } addRibbonIcon() {} addCommand() {} registerEvent() {} registerDomEvent(el, e, f) { el.addEventListener(e, f); } },
   ItemView: class {
     constructor(leaf) { this.leaf = leaf; this.app = app; this.containerEl = document.createElement('div'); this.containerEl.className = 'workspace-leaf-content'; this.containerEl.dataset.type = 'sous-chef'; this.contentEl = this.containerEl.createDiv('view-content'); }
     register() {} registerEvent() {} registerDomEvent(el, e, f, o) { el.addEventListener(e, f, o); } setState() {}

@@ -3,7 +3,7 @@
 	"name": "Sous Chef",
 	"version": "0.1.0",
 	"minAppVersion": "1.5.0",
-	"description": "Cocina paso a paso desde tus notas de recetas: tarjetas grandes, temporizadores y pantalla siempre encendida.",
+	"description": "Cook step by step from your recipe notes, with large cards, timers and the screen kept on.",
 	"author": "Jero",
 	"isDesktopOnly": false,
 	"authorUrl": "https://github.com/jeronimon-dev"

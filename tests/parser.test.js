@@ -47,7 +47,7 @@ test('findTimers: negrita y notación Thermomix', () => {
 });
 
 test('parseRecipe: la receta de ejemplo', () => {
-	const md = fs.readFileSync(path.join(__dirname, '..', 'docs', 'demo-receta.md'), 'utf8');
+	const md = fs.readFileSync(path.join(__dirname, '..', 'docs', 'receta-de-ejemplo.md'), 'utf8');
 	const r = parseRecipe(md);
 	assert.deepStrictEqual(r.ingredients.map((g) => [g.title, g.items.length]), [['Crema', 6], ['Para servir', 2]]);
 	assert.strictEqual(r.steps.length, 5);

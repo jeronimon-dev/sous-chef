@@ -103,7 +103,7 @@ The format check looks at notes in the `Recetas` folder and notes with a `receta
 ## Known limitations
 
 - **Alerts with Obsidian closed**: plugins can't send system notifications. Timers ring while Obsidian is open (that's why the screen stays on). If you leave the app the countdown stays correct, and you'll see whether it finished when you come back.
-- **Screen on**: uses the standard *Wake Lock* API and, when the device doesn't support it, an invisible looping video. If the corner icon shows a moon, tap it to retry.
+- **Screen on**: if the corner icon turns into a moon, the device didn't allow keeping the screen on; tap it to retry.
 - **Vibration**: iOS doesn't allow vibration from Obsidian.
 - Progress (current step and ticked ingredients) is kept while Obsidian is open, not between sessions.
 
