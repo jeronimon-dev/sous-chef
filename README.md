@@ -113,7 +113,9 @@ The format check looks at the notes inside the `Recipes` and `Recetas` folders (
 
 ## Installation
 
-Until it's listed in **Settings → Community plugins**, install it manually: download `main.js`, `manifest.json` and `styles.css` from the [latest release](../../releases/latest) into `<your vault>/.obsidian/plugins/sous-chef/`, reload Obsidian and enable *Sous Chef*.
+In Obsidian, open **Settings → Community plugins → Browse**, search for **Sous Chef**, install it and enable it. Or open [its page in the plugin directory](https://community.obsidian.md/plugins/sous-chef) and choose *Add to Obsidian*.
+
+To install it by hand instead, download `main.js`, `manifest.json` and `styles.css` from the [latest release](../../releases/latest) into `<your vault>/.obsidian/plugins/sous-chef/`, reload Obsidian and enable *Sous Chef*.
 
 ## Development
 
@@ -129,6 +131,10 @@ sh scripts/install.sh "/path/to/vault"     # copy the plugin into a vault to try
 To release, bump the version in `manifest.json`, `versions.json` and `package.json`, then push an annotated tag with the release notes as its message (`git tag -a 0.2.1`). The *Release* workflow tests the plugin, attests `main.js`, `manifest.json` and `styles.css`, and publishes the release.
 
 `docs/index.html` (Spanish) and `docs/en/index.html` (English) are the project pages, built from `docs/page.es.html`, `docs/page.en.html`, `docs/page.css` and `docs/demo.js`. They embed the real `main.js` and `styles.css` to run a live demo.
+
+## Contributing
+
+Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

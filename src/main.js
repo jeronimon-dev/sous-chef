@@ -137,7 +137,7 @@ function detectLanguage() {
 		const raw = typeof obsidian.getLanguage === 'function' ? obsidian.getLanguage()
 			: obsidian.moment && typeof obsidian.moment.locale === 'function' ? obsidian.moment.locale() : 'en';
 		return String(raw || 'en').toLowerCase().startsWith('es') ? 'es' : 'en';
-	} catch (e) {
+	} catch {
 		return 'en';
 	}
 }
@@ -445,12 +445,12 @@ class KeepAwake {
 	}
 	/** El plugin lo llama desde un registerDomEvent(document, 'visibilitychange'). */
 	onVisibilityChange() {
-		if (document.visibilityState === 'visible' && this.count > 0) this.acquire();
+		if (document.visibilityState === 'visible' && this.count > 0) void this.acquire();
 	}
 	emit() { this.listeners.forEach((fn) => fn(this.mode)); }
 	retain() {
 		this.count++;
-		if (this.count === 1) this.acquire();
+		if (this.count === 1) void this.acquire();
 	}
 	release() {
 		this.count = Math.max(0, this.count - 1);
@@ -462,7 +462,7 @@ class KeepAwake {
 		try {
 			if (navigator.wakeLock && navigator.wakeLock.request) {
 				const s = await navigator.wakeLock.request('screen');
-				if (this.count === 0) { s.release(); return; }
+				if (this.count === 0) { void s.release(); return; }
 				this.sentinel = s;
 				this.mode = 'wakelock';
 				this.stopVideo();
@@ -473,27 +473,23 @@ class KeepAwake {
 				this.emit();
 				return;
 			}
-		} catch (e) {
+		} catch {
 			// Sin Wake Lock (o denegado): plan B con el vídeo.
 		}
 		await this.startVideo();
 	}
 	async startVideo() {
 		if (!this.video) {
-			const v = document.createElement('video');
-			v.setAttribute('playsinline', '');
-			v.setAttribute('muted', '');
+			const v = document.body.createEl('video', { cls: 'sous-chef-nosleep', attr: { playsinline: '', muted: '' } });
 			v.muted = true;
 			v.loop = true;
 			v.src = NOSLEEP_MP4;
-			v.className = 'sous-chef-nosleep';
-			document.body.appendChild(v);
 			this.video = v;
 		}
 		try {
 			await this.video.play();
 			this.mode = 'video';
-		} catch (e) {
+		} catch {
 			this.mode = 'off';
 		}
 		this.emit();
@@ -540,7 +536,7 @@ class TimerManager {
 			this.audio.pause();
 			this.audio.currentTime = 0;
 			this.unlocked = true;
-		} catch (e) {
+		} catch {
 			// El sistema no deja reproducir todavía; se reintenta en el siguiente toque.
 		}
 		this.audio.muted = false;
@@ -553,7 +549,7 @@ class TimerManager {
 	}
 
 	start({ key, label, recipe, seconds, extra }) {
-		this.unlockAudio();
+		void this.unlockAudio();
 		const t = {
 			id: ++this.seq, key, label, recipe, total: seconds, extra: extra || 0,
 			endAt: Date.now() + seconds * 1000, left: seconds * 1000, paused: false, done: false,
@@ -572,7 +568,7 @@ class TimerManager {
 		this.emit();
 	}
 	add(t, seconds) {
-		this.unlockAudio();
+		void this.unlockAudio();
 		if (t.done) { t.done = false; t.paused = false; t.endAt = Date.now() + seconds * 1000; t.extra = 0; }
 		else if (t.paused) t.left += seconds * 1000;
 		else t.endAt += seconds * 1000;
@@ -649,7 +645,7 @@ class CookingView extends ItemView {
 		this.plugin.awake.retain();
 		this.offAwake = (() => { const fn = () => this.renderAwake(); this.plugin.awake.listeners.add(fn); return () => this.plugin.awake.listeners.delete(fn); })();
 		this.offTimers = this.plugin.timers.subscribe(() => this.renderTimers());
-		this.registerEvent(this.app.vault.on('modify', (f) => { if (f.path === this.filePath) this.loadRecipe(true); }));
+		this.registerEvent(this.app.vault.on('modify', (f) => { if (f.path === this.filePath) void this.loadRecipe(true); }));
 		this.registerEvent(this.app.vault.on('rename', (f, old) => {
 			if (old === this.filePath) { this.filePath = f.path; this.title = f.basename; this.renderHeader(); }
 		}));
@@ -1031,7 +1027,7 @@ class ModoCocinaPlugin extends Plugin {
 
 		this.addRibbonIcon('chef-hat', S.cookWith, () => {
 			const f = this.app.workspace.getActiveFile();
-			if (f && f.extension === 'md') this.openCooking(f);
+			if (f && f.extension === 'md') void this.openCooking(f);
 			else new Notice(S.openFirst);
 		});
 
@@ -1042,7 +1038,7 @@ class ModoCocinaPlugin extends Plugin {
 			checkCallback: (checking) => {
 				const f = this.app.workspace.getActiveFile();
 				if (!f || f.extension !== 'md') return false;
-				if (!checking) this.openCooking(f);
+				if (!checking) void this.openCooking(f);
 				return true;
 			},
 		});
@@ -1051,7 +1047,7 @@ class ModoCocinaPlugin extends Plugin {
 			checkCallback: (checking) => {
 				const f = this.app.workspace.getActiveFile();
 				if (!f || f.extension !== 'md') return false;
-				if (!checking) this.lintFiles([f]);
+				if (!checking) void this.lintFiles([f]);
 				return true;
 			} });
 		this.addCommand({ id: 'nueva-receta', name: S.cmdNew, icon: 'file-plus', callback: () => this.newRecipe() });
@@ -1069,7 +1065,7 @@ class ModoCocinaPlugin extends Plugin {
 				if (!view || typeof view.addAction !== 'function') return;
 				const existing = headerActions.get(view);
 				if (existing && existing.isConnected) return;
-				headerActions.set(view, view.addAction('chef-hat', S.cookWith, () => { if (view.file) this.openCooking(view.file); }));
+				headerActions.set(view, view.addAction('chef-hat', S.cookWith, () => { if (view.file) void this.openCooking(view.file); }));
 			});
 		};
 		this.app.workspace.onLayoutReady(addActions);
@@ -1125,7 +1121,7 @@ class ModoCocinaPlugin extends Plugin {
 	}
 
 	lintAll() {
-		this.lintFiles(this.recipeFiles());
+		void this.lintFiles(this.recipeFiles());
 	}
 
 	async lintFiles(files) {

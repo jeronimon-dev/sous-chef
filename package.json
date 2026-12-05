@@ -1,6 +1,6 @@
 {
 	"name": "sous-chef",
-	"version": "0.2.2",
+	"version": "0.2.3",
 	"private": true,
 	"description": "Obsidian plugin: cook step by step from your recipe notes.",
 	"license": "MIT",

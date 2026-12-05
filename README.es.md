@@ -132,7 +132,13 @@ Ignora las notas con el tag `referencia` (o `reference`) y las que tienen *borra
 
 ## Instalación
 
-Hasta que aparezca en **Ajustes → Plugins de la comunidad**, se instala a mano: descarga `main.js`, `manifest.json` y `styles.css` de la [última versión](../../releases/latest) en `<tu vault>/.obsidian/plugins/sous-chef/`, recarga Obsidian y activa *Sous Chef*.
+En Obsidian, abre **Ajustes → Plugins de la comunidad → Explorar**, busca **Sous Chef**, instálalo y actívalo. O abre [su página en el directorio de plugins](https://community.obsidian.md/plugins/sous-chef) y elige *Add to Obsidian*.
+
+Para instalarlo a mano, descarga `main.js`, `manifest.json` y `styles.css` de la [última versión](../../releases/latest) en `<tu vault>/.obsidian/plugins/sous-chef/`, recarga Obsidian y activa *Sous Chef*.
+
+## Contribuir
+
+Se agradecen issues y pull requests: mira [CONTRIBUTING.md](CONTRIBUTING.md) (en inglés).
 
 ## Licencia
 
