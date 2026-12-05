@@ -2,6 +2,8 @@
 
 *Tu ayudante de cocina en Obsidian.* · [Read in English](README.md)
 
+**[Prueba la demo →](https://jeronimon-dev.github.io/sous-chef/)**
+
 Plugin de Obsidian para cocinar con el móvil o la tableta en la encimera: muestra la receta **paso a paso en tarjetas grandes**, lanza **temporizadores** desde los pasos y **mantiene la pantalla encendida** mientras cocinas.
 
 Funciona en iPhone, iPad, Android y escritorio.

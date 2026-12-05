@@ -2,6 +2,8 @@
 
 *Your kitchen assistant in Obsidian.* · [Leer en español](README.es.md)
 
+**[Try the live demo →](https://jeronimon-dev.github.io/sous-chef/)**
+
 Sous Chef turns a recipe note into a **step-by-step cooking view** for your phone or tablet on the kitchen counter: big cards, **timers** that come straight from the recipe, and a **screen that stays on** while you cook.
 
 Works on iPhone, iPad, Android and desktop.
