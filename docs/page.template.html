@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sous Chef</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<style>
+/* VOICE everyday product page: warm, practical, kitchen-counter calm
+   IDEA a recipe card propped up on the counter while you cook, the plugin itself in a phone
+   PICTURE the real plugin running inside a phone frame, with a sample recipe you can cook through
+   COLOUR saffron field, charcoal ink, tomato red for what matters; night = charcoal with saffron
+   TYPE Archivo 800 for titles, Archivo for text
+   LAYOUT laptop: title + features left, phone right in the saffron band; phone: title, phone, features */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15120e);--ink:light-dark(#1b1712,#f3ede2);--soft:light-dark(#5b5246,#b9ad9b);--band:light-dark(#f4b41a,#2a2008);--bandink:light-dark(#1b1712,#f8e7b8);--accent:light-dark(#d23a1e,#ff7a5c);--panel:light-dark(#fff6dc,#211b13);--rule:light-dark(#eadfc6,#3a3124);--code:light-dark(#fffaf0,#1c1711)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(44px,7vw,76px)}
+h2{font-size:clamp(28px,3.4vw,40px);margin-bottom:.5em}
+h3{font-size:19px;margin-bottom:.3em}
+p{margin:0 0 .8em;max-width:62ch}
+a{color:inherit}
+code{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+strong{font-weight:700}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.hero{background:var(--band);color:var(--bandink)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);grid-template-areas:"copy stage" "feats stage";column-gap:clamp(24px,5vw,72px);align-items:end}
+.copytext{grid-area:copy}.featbox{grid-area:feats;align-self:start}.stage{grid-area:stage;align-self:center}
+.tag{font-size:clamp(20px,2.4vw,26px);font-weight:600;margin:.35em 0 .9em}
+.lead{font-size:18px}
+.feats{list-style:none;padding:0;margin:1.4em 0 0;display:grid;gap:14px}
+.feats li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start}
+.feats svg{width:34px;height:34px;padding:7px;border-radius:50%;background:var(--bandink);color:var(--band)}
+.feats b{display:block}
+.note{font-size:14px;opacity:.85;margin-top:1.2em}
+.stage{display:grid;justify-items:center;gap:12px}
+.phone{position:relative;width:min(100%,370px);height:720px;border-radius:46px;padding:12px;background:#111;box-shadow:0 30px 60px -30px rgba(0,0,0,.55),inset 0 0 0 2px #333}
+.screen{position:relative;height:100%;border-radius:36px;overflow:hidden;display:flex;flex-direction:column;background:var(--background-primary);color:var(--text-normal);font-size:13px;
+ --background-primary:light-dark(#ffffff,#1e1e1e);--background-secondary:light-dark(#f4f1ea,#262626);--background-modifier-border:light-dark(#e6e0d4,#3a3a3a);--background-modifier-border-hover:light-dark(#d4ccbb,#4a4a4a);--text-normal:light-dark(#1b1712,#e8e4dc);--text-muted:light-dark(#6b6254,#a59f94);--text-faint:light-dark(#a59c8c,#77716a);--text-accent:var(--accent);--interactive-accent:var(--accent);--text-on-accent:#fff;--color-red:#e03131;--color-yellow:#e8a400;--color-orange-rgb:240,140,0}
+.statusbar{height:34px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-weight:600;font-size:13px}
+.navbar{height:52px;flex:none;display:flex;justify-content:space-around;align-items:center;border-top:1px solid var(--background-modifier-border);color:var(--text-faint)}
+.navbar i{width:22px;height:4px;border-radius:2px;background:currentColor;opacity:.5}
+.screen button{font:inherit;color:var(--text-normal);background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:8px;cursor:pointer}
+.screen button.mod-cta{background:var(--interactive-accent);color:var(--text-on-accent);border-color:transparent}
+.screen button.mod-warning{background:#fff;color:var(--color-red)}
+.screen button:focus-visible{outline:2px solid var(--interactive-accent);outline-offset:2px}
+.screen .workspace-leaf-content{flex:1 1 0;min-height:0}
+.screen .mc-card{font-size:1.35em}
+.screen .mc-card h2,.screen .mc-card h3{letter-spacing:0}
+.screen svg{width:20px;height:20px}
+.toast{position:absolute;left:14px;right:14px;top:44px;padding:10px 14px;border-radius:12px;background:#1b1712;color:#fff;font-size:13px;opacity:0;transform:translateY(-8px);transition:.25s;pointer-events:none;z-index:5}
+.toast.on{opacity:1;transform:none}
+.demo-hint{font-size:14px;text-align:center;max-width:34ch;margin:0}
+section h2{max-width:22ch}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+pre{margin:0;padding:18px 20px;border-radius:14px;background:var(--code);border:1px solid var(--rule);overflow-x:auto}
+.copy{float:right;font:600 13px Archivo,sans-serif;padding:8px 12px;min-height:36px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+table{border-collapse:collapse;width:100%;margin:.4em 0 1em}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:14px;color:var(--soft);font-weight:600}
+.alt{background:var(--panel)}
+.yes{color:var(--accent);font-weight:700;white-space:nowrap}
+.rule{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px;margin:1.2em 0}
+.rule div{padding:16px 18px;border-radius:14px;background:var(--bg);border:1px solid var(--rule)}
+.rule .bad code{text-decoration:line-through;text-decoration-color:var(--soft)}
+.rule .good{border-color:var(--accent)}
+.rule small{display:block;color:var(--soft);font-size:13px;margin-bottom:4px}
+.scroll{overflow-x:auto}
+td:first-child code{white-space:nowrap;overflow-wrap:normal}
+footer{background:var(--band);color:var(--bandink);font-size:15px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.hero .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "stage" "feats";row-gap:24px}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:8px 6px}.phone{height:660px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{border:0;padding:2px 0}.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--soft);font-size:13px}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+/* ---- estilos del plugin (styles.css) ---- */
+/*@@CSS@@*/
+</style>
+</head>
+<body>
+<header class="hero band">
+ <div class="wrap">
+  <div class="copytext">
+   <h1>Sous Chef</h1>
+   <p class="tag">Tu ayudante de cocina en Obsidian</p>
+   <p class="lead">Abre una receta de tu bóveda y cocina paso a paso: tarjetas grandes, temporizadores que salen solos de la receta y la pantalla siempre encendida mientras tienes las manos en la masa.</p>
+  </div>
+  <div class="featbox">
+   <ul class="feats">
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span><b>Ingredientes primero</b>Una tarjeta para ir marcando lo que ya tienes preparado.</span></li>
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span><b>Un paso por tarjeta</b>Letra grande, el siguiente paso asomando debajo y botones o gestos para avanzar.</span></li>
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg><span><b>Temporizadores</b>Varios a la vez, siempre a la vista, con rangos y notación Thermomix.</span></li>
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></svg><span><b>Pantalla encendida</b>No se apaga mientras cocinas.</span></li>
+   </ul>
+   <p class="note">Para iPhone, iPad, Android y escritorio. Pronto en <b>Ajustes → Plugins de la comunidad</b>.</p>
+  </div>
+  <div class="stage">
+   <div class="phone" aria-label="Demo interactiva de Sous Chef">
+    <div class="screen is-phone" id="screen">
+     <div class="statusbar"><span>9:41</span><span>●●● ▮</span></div>
+     <div id="leaf" style="flex:1 1 0;min-height:0;display:flex;flex-direction:column"></div>
+     <div class="navbar"><i></i><i></i><i></i><i></i></div>
+     <div class="toast" id="toast" role="status"></div>
+    </div>
+   </div>
+   <p class="demo-hint">Pruébalo: marca ingredientes, avanza y lanza un temporizador. En la demo cada minuto dura un segundo.</p>
+  </div>
+ </div>
+</header>
+
+<main>
+ <section class="band">
+  <div class="wrap cols">
+   <div>
+    <h2>Escribe la receta como siempre</h2>
+    <p>Una receta es una nota normal de Markdown. Sous Chef solo necesita dos secciones con una lista debajo; las notas son opcionales.</p>
+    <div class="scroll"><table class="stack">
+     <thead><tr><th>Sección</th><th>¿Obligatoria?</th><th>Qué hace</th></tr></thead>
+     <tbody>
+      <tr><td><code># Ingredientes</code></td><td class="yes" data-l="Obligatoria">Sí</td><td>Primera tarjeta, para marcar. Admite grupos con <code>## Subtítulo</code>.</td></tr>
+      <tr><td><code># Preparación</code></td><td class="yes" data-l="Obligatoria">Sí</td><td>Cada punto de la lista es una tarjeta.</td></tr>
+      <tr><td><code># Notas</code></td><td data-l="Obligatoria">No</td><td>Se muestran al terminar.</td></tr>
+     </tbody>
+    </table></div>
+    <p>También entiende los encabezados en inglés (<code>Ingredients</code>, <code>Instructions</code>, <code>Notes</code>). Si falta algo obligatorio, Sous Chef te dice qué y no arranca a medias.</p>
+    <p>El comando <b>Nueva receta</b> crea una nota con esta plantilla, lista para rellenar.</p>
+   </div>
+   <div>
+    <button class="copy" id="copy" type="button">Copiar</button>
+    <pre><code id="src"></code></pre>
+   </div>
+  </div>
+ </section>
+
+ <section class="band alt">
+  <div class="wrap">
+   <h2>Los temporizadores salen de la receta</h2>
+   <p>Un paso tiene temporizador cuando lleva un tiempo marcado. No hay que configurar nada: basta con escribirlo así.</p>
+   <div class="rule">
+    <div class="good"><small>Tiempo en negrita, solo</small><code>Hornear a 200 ºC durante **35-40 min.**</code></div>
+    <div class="good"><small>Notación Thermomix</small><code>Sofreír (5 min. / vel. 1 / 120 ºC)</code></div>
+    <div class="bad"><small>Sin marcar: no tiene temporizador</small><code>Hornear durante 35-40 minutos</code></div>
+   </div>
+   <div class="cols">
+    <div>
+     <h3>Rangos</h3>
+     <p>Con <code>**35-40 min.**</code> el temporizador empieza con 35 y, al sonar, ofrece <b>+5 min.</b> para llegar al máximo.</p>
+     <h3>Unidades</h3>
+     <p><code>s.</code>, <code>min.</code> y <code>h.</code>, o las palabras completas. Se combinan: <code>**1 h. 30 min.**</code>. Los tiempos de menos de 20 segundos no crean temporizador.</p>
+    </div>
+    <div>
+     <h3>Mientras cocinas</h3>
+     <p>Los temporizadores siguen arriba aunque cambies de paso. Puedes tener varios, pausarlos, sumar un minuto o cancelarlos. Al terminar suenan y parpadean hasta que los paras.</p>
+     <h3>Revisión de formato</h3>
+     <p>Un comando repasa tus recetas y avisa de las secciones que faltan, de la notación Thermomix incompleta y de los tiempos sin marcar que se quedarían sin temporizador.</p>
+    </div>
+   </div>
+  </div>
+ </section>
+
+ <section class="band">
+  <div class="wrap cols">
+   <div>
+    <h2>Cómo se abre</h2>
+    <p>Con una receta abierta, toca el gorro de chef de la cabecera de la nota o de la barra lateral, o usa el comando <b>Cocinar la receta actual</b>. También está en el menú de cada nota.</p>
+    <div class="scroll"><table class="stack">
+     <thead><tr><th>Comando</th><th>Qué hace</th></tr></thead>
+     <tbody>
+      <tr><td>Cocinar la receta actual</td><td>Abre la receta en tarjetas.</td></tr>
+      <tr><td>Nueva receta (con la plantilla)</td><td>Crea una receta vacía en <code>Recetas/</code>.</td></tr>
+      <tr><td>Revisar el formato de las recetas</td><td>Lista lo que hay que arreglar, receta a receta.</td></tr>
+      <tr><td>Parar las alarmas</td><td>Silencia los temporizadores que suenan.</td></tr>
+     </tbody>
+    </table></div>
+   </div>
+   <div>
+    <h2>Bueno saber</h2>
+    <p><b>Avisos con la app cerrada.</b> Un plugin no puede enviar notificaciones del sistema: los temporizadores suenan con Obsidian abierto, que para eso la pantalla no se apaga. Si sales, la cuenta sigue bien y al volver ves si ha terminado.</p>
+    <p><b>Pantalla encendida.</b> Usa la función estándar del dispositivo y, si no la tiene, un truco con un vídeo invisible. El sol de la esquina indica que está activa.</p>
+    <p><b>Sin vibración en iPhone.</b> iOS no deja vibrar desde Obsidian.</p>
+    <p><b>El progreso</b> (paso actual e ingredientes marcados) se recuerda mientras Obsidian esté abierto.</p>
+   </div>
+  </div>
+ </section>
+</main>
+
+<footer class="band">
+ <div class="wrap">
+  <span><b>Sous Chef</b> · plugin para Obsidian</span>
+  <span>La receta de la demo es de ejemplo.</span>
+ </div>
+</footer>
+
+<script>
+{
+const RECIPE = /*@@RECIPE@@*/;
+document.getElementById('src').textContent = RECIPE;
+const copyBtn = document.getElementById('copy');
+copyBtn.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(RECIPE); copyBtn.textContent = 'Copiada'; }
+  catch (e) { copyBtn.textContent = 'No se pudo copiar'; }
+  setTimeout(() => { copyBtn.textContent = 'Copiar'; }, 1800);
+});
+
+/* --- Mínimo de la API de Obsidian para que el plugin real funcione dentro del teléfono --- */
+const P = HTMLElement.prototype;
+P.createEl = function (tag, o) { o = o || {}; const e = document.createElement(tag); if (o.cls) e.className = o.cls; if (o.text != null) e.textContent = o.text; if (o.href) e.href = o.href; if (o.attr) for (const k in o.attr) e.setAttribute(k, o.attr[k]); this.appendChild(e); return e; };
+P.createDiv = function (o) { return this.createEl('div', typeof o === 'string' ? { cls: o } : (o || {})); };
+P.createSpan = function (o) { return this.createEl('span', typeof o === 'string' ? { cls: o } : (o || {})); };
+P.empty = function () { while (this.firstChild) this.removeChild(this.firstChild); };
+P.addClass = function (c) { this.classList.add(c); };
+P.removeClass = function (c) { this.classList.remove(c); };
+P.toggleClass = function (c, v) { this.classList.toggle(c, !!v); };
+P.setText = function (t) { this.textContent = t; };
+P.setAttr = function (k, v) { this.setAttribute(k, v); };
+const ICONS = { x: '<path d="M18 6 6 18M6 6l12 12"/>', check: '<path d="M20 6 9 17l-5-5"/>', moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>', 'arrow-down': '<path d="M12 5v14M19 12l-7 7-7-7"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/>' };
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const inline = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+function renderMd(md, el) {
+  const out = []; let list = null;
+  for (const line of md.split('\n')) {
+    const li = line.match(/^\s*-\s+(.*)$/);
+    if (li) { if (!list) { list = []; } list.push('<li>' + inline(li[1]) + '</li>'); continue; }
+    if (list) { out.push('<ul>' + list.join('') + '</ul>'); list = null; }
+    if (line.trim()) out.push('<p>' + inline(line) + '</p>');
+  }
+  if (list) out.push('<ul>' + list.join('') + '</ul>');
+  el.innerHTML = out.join('');
+}
+class TFile { constructor(p) { this.path = p; this.basename = p.split('/').pop().replace(/\.md$/, ''); this.extension = 'md'; } }
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+const app = {
+  scope: {},
+  vault: { getAbstractFileByPath: (p) => new TFile(p), cachedRead: async () => RECIPE, on: () => ({}) },
+  metadataCache: { getFileCache: () => ({ frontmatter: { comensales: 4 } }) },
+  workspace: { on: () => ({}), onLayoutReady() {}, getLeavesOfType: () => [], getLeaf: () => ({ openFile() {} }) },
+};
+const obsidian = {
+  TFile,
+  Plugin: class { constructor() { this.app = app; } registerView(t, f) { this.factory = f; } addRibbonIcon() {} addCommand() {} registerEvent() {} },
+  ItemView: class {
+    constructor(leaf) { this.leaf = leaf; this.app = app; this.containerEl = document.createElement('div'); this.containerEl.className = 'workspace-leaf-content'; this.containerEl.dataset.type = 'sous-chef'; this.contentEl = this.containerEl.createDiv('view-content'); }
+    register() {} registerEvent() {} registerDomEvent(el, e, f, o) { el.addEventListener(e, f, o); } setState() {}
+  },
+  Component: class { load() {} unload() {} },
+  Scope: class { register() {} },
+  Modal: class {},
+  Notice: class { constructor(m) { toastEl.textContent = m; toastEl.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('on'), 3500); } },
+  MarkdownRenderer: { render(a, md, el) { renderMd(md, el); } },
+  setIcon(el, n) { el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[n] || '') + '</svg>'; },
+};
+const module = { exports: {} };
+(function (module, exports, require) {
+/*@@MAIN@@*/
+})(module, module.exports, () => obsidian);
+
+/* --- Arranque de la demo --- */
+const plugin = new module.exports.default();
+plugin.onload();
+plugin.awake = { mode: 'wakelock', listeners: new Set(), retain() {}, release() {}, acquire() {}, stop() {} };
+const tm = plugin.timers;
+const realStart = tm.start.bind(tm);
+const realAdd = tm.add.bind(tm);
+tm.start = (o) => realStart(Object.assign({}, o, { seconds: Math.max(3, Math.round(o.seconds / 60)) }));
+tm.add = (t, s) => realAdd(t, Math.max(2, Math.round(s / 60)));
+setInterval(() => { // en la demo la alarma se para sola a los 8 s.
+  const now = Date.now();
+  for (const t of tm.timers.slice()) {
+    if (!t.done) { t.doneAt = null; continue; }
+    if (!t.doneAt) t.doneAt = now;
+    else if (now - t.doneAt > 8000) tm.remove(t);
+  }
+}, 1000);
+const leafHost = document.getElementById('leaf');
+let view = null;
+async function start() {
+  if (view) { await view.onClose(); leafHost.empty(); }
+  plugin.positions = {}; plugin.checked = {};
+  view = plugin.factory({ detach: start, updateHeader() {} });
+  view.fitToScreen = () => {};
+  leafHost.appendChild(view.containerEl);
+  await view.onOpen();
+  view.filePath = 'Recetas/Crema de calabaza.md';
+  await view.loadRecipe();
+}
+start();
+}
+</script>
+</body>
+</html>

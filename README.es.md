@@ -1,0 +1,133 @@
+# Sous Chef
+
+*Tu ayudante de cocina en Obsidian.* · [Read in English](README.md)
+
+Plugin de Obsidian para cocinar con el móvil o la tableta en la encimera: muestra la receta **paso a paso en tarjetas grandes**, lanza **temporizadores** desde los pasos y **mantiene la pantalla encendida** mientras cocinas.
+
+Funciona en iPhone, iPad, Android y escritorio.
+
+## Qué hace
+
+- **Ingredientes primero**: una tarjeta con todos los ingredientes (agrupados si la receta tiene subsecciones) para ir marcándolos mientras los preparas.
+- **Un paso por tarjeta**, con letra grande. Debajo, atenuado, se ve el **siguiente paso**.
+- **Navegación** con los botones *Anterior / Siguiente*, deslizando el dedo o con las flechas del teclado.
+- **Temporizadores** con cuenta atrás: varios a la vez, siempre visibles en la parte de arriba aunque cambies de paso. Se pueden pausar, sumar un minuto o cancelar. Al terminar suenan y parpadean hasta que los paras.
+- **Pantalla siempre encendida** mientras el modo cocina está abierto (el icono ☀️ de la esquina lo indica).
+- **Notas** de la receta al final.
+- **Revisión de formato**: un comando lista las recetas que no cumplen el formato y por qué.
+
+## Formato de una receta
+
+Una receta es una nota normal de Markdown con, **como mínimo**, estas dos secciones, cada una con una lista:
+
+```markdown
+# Ingredientes
+- 600 g. de harina de fuerza
+- 2 cebollas
+
+# Preparación
+- Picar las **2 cebollas**.
+- Hornear a 200 ºC durante **35-40 min.**
+```
+
+| Sección | ¿Obligatoria? | Qué contiene |
+|---|---|---|
+| `# Ingredientes` | **Sí** | Lista de ingredientes. Se pueden agrupar con subtítulos (`## Masa`, `## Relleno`). |
+| `# Preparación` | **Sí** | Lista de pasos: **cada punto de la lista es una tarjeta**. También admite subtítulos. |
+| `# Notas` | No | Texto libre que se muestra en la última tarjeta. |
+
+Si falta alguna de las obligatorias, el modo cocina no arranca y explica qué falta.
+
+También se reconocen los encabezados en inglés (`# Ingredients`, `# Instructions` / `# Method` / `# Directions`, `# Notes`) y los sinónimos *Elaboración*, *Instrucciones* y *Pasos*.
+
+Opcionalmente, en las propiedades (frontmatter) se puede indicar `comensales`, que se muestra en la tarjeta de ingredientes, y un tag `receta/<tipo>`.
+
+### Plantilla
+
+El comando **«Nueva receta (con la plantilla)»** crea una nota en la carpeta `Recetas` con esta estructura:
+
+```markdown
+---
+tags:
+  - receta/
+comensales:
+---
+
+# Ingredientes
+- 
+
+# Preparación
+- 
+
+# Notas
+```
+
+También puedes copiarla a tu carpeta de plantillas y usarla con el plugin básico *Plantillas* o con *Templater*.
+
+## Temporizadores
+
+Un paso tiene temporizador cuando incluye un tiempo marcado de una de estas dos formas:
+
+1. **Tiempo en negrita**, sin nada más dentro de la negrita:
+   `Hornear a 200 ºC durante **35-40 min.**`
+2. **Notación Thermomix** `(tiempo / velocidad / temperatura)`: el tiempo se detecta solo.
+   `Sofreír (18-20 min. / vel. cuchara / Varoma)`
+
+Detalles:
+
+- Unidades: `s.`, `min.`, `h.` (también `segundos`, `minutos`, `horas`). Se pueden combinar: `**1 h. 30 min.**`.
+- **Rangos** (`**35-40 min.**`): el temporizador empieza con el mínimo y, al terminar, ofrece un botón para añadir lo que falta hasta el máximo.
+- Los tiempos de menos de 20 segundos no generan temporizador.
+- Un tiempo que no está en negrita (*«hornear 40 minutos»*) no tiene temporizador; la revisión de formato lo señala.
+
+| ❌ No tiene temporizador | ✅ Sí tiene temporizador |
+|---|---|
+| `Hornear durante 35-40 minutos` | `Hornear durante **35-40 min.**` |
+| `Reposar 1 hora` | `Reposar **1 h.**` |
+
+## Cómo se usa
+
+Abre una receta y entra en el modo cocina de cualquiera de estas formas:
+
+- el icono del **gorro de chef** en la cabecera de la nota o en la barra lateral;
+- el comando **«Cocinar la receta actual»**;
+- en el menú de la nota (o mantener pulsado sobre ella en el explorador), **«Cocinar con Sous Chef»**.
+
+Para salir, la ✕ de arriba a la izquierda.
+
+### Comandos
+
+| Comando | Qué hace |
+|---|---|
+| Cocinar la receta actual | Abre el modo cocina con la nota activa. |
+| Nueva receta (con la plantilla) | Crea una receta vacía en `Recetas/`. |
+| Revisar el formato de las recetas | Lista las recetas con problemas de formato. |
+| Revisar el formato de la receta actual | Lo mismo, solo para la nota abierta. |
+| Parar las alarmas | Silencia los temporizadores que están sonando. |
+
+### Revisión de formato
+
+Comprueba, en las notas de la carpeta `Recetas` y en las que tienen un tag `receta/…`:
+
+- que estén las secciones obligatorias y no estén vacías;
+- el tag de tipo y los comensales;
+- los tiempos sin marcar (que se quedarían sin temporizador);
+- la notación Thermomix (que tenga tiempo, velocidad y temperatura, y `N/A` en vez de `0 ºC`);
+- las líneas en blanco alrededor de los encabezados.
+
+Ignora las notas con el tag `referencia` y las que tienen *borrador* o *pasar a limpio* en el nombre.
+
+## Limitaciones conocidas
+
+- **Avisos con Obsidian cerrado**: un plugin no puede enviar notificaciones del sistema. Los temporizadores suenan mientras Obsidian está abierto (para eso la pantalla se mantiene encendida). Si sales de la app, la cuenta sigue bien y al volver verás si ha terminado.
+- **Pantalla encendida**: se usa la función estándar del navegador (*Wake Lock*) y, si el dispositivo no la tiene, un vídeo invisible en bucle. Si el icono de la esquina muestra una luna, tócalo para reintentar.
+- **Vibración**: iOS no permite vibrar desde Obsidian.
+- El progreso (paso actual e ingredientes marcados) se recuerda mientras Obsidian esté abierto, no entre sesiones.
+
+## Instalación
+
+Hasta que aparezca en **Ajustes → Plugins de la comunidad**, se instala a mano: descarga `main.js`, `manifest.json` y `styles.css` de la [última versión](../../releases/latest) en `<tu vault>/.obsidian/plugins/sous-chef/`, recarga Obsidian y activa *Sous Chef*.
+
+## Licencia
+
+[MIT](LICENSE)

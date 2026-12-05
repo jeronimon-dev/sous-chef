@@ -1,0 +1,406 @@
+/* Sous Chef */
+
+.sous-chef-nosleep {
+	position: fixed;
+	width: 1px;
+	height: 1px;
+	opacity: 0.01;
+	pointer-events: none;
+	bottom: 0;
+	left: 0;
+}
+
+/* La vista ocupa exactamente el hueco disponible (sin depender de que el padre tenga altura fija),
+   así una lista de ingredientes larga hace scroll dentro de la tarjeta y no empuja los botones fuera. */
+.workspace-leaf-content[data-type="sous-chef"] {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+.workspace-leaf-content[data-type="sous-chef"] > .view-content.sous-chef {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+	height: auto;
+	max-height: 100%;
+	overflow: hidden;
+	padding-top: 0;
+	padding-left: 0;
+	padding-right: 0;
+}
+
+/* Cabecera */
+.sous-chef .mc-header {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 12px 8px;
+	flex-shrink: 0;
+}
+.sous-chef .mc-titles {
+	flex: 1;
+	min-width: 0;
+	text-align: center;
+}
+.sous-chef .mc-title {
+	font-weight: 700;
+	font-size: 1.05em;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.sous-chef .mc-counter {
+	color: var(--text-muted);
+	font-size: 0.85em;
+}
+.sous-chef .mc-icon-btn {
+	width: 40px;
+	height: 40px;
+	padding: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	flex-shrink: 0;
+}
+.sous-chef .mc-awake {
+	color: var(--color-yellow);
+}
+.sous-chef .mc-awake.is-off {
+	color: var(--text-faint);
+}
+
+/* Progreso */
+.sous-chef .mc-progress {
+	height: 4px;
+	background: var(--background-modifier-border);
+	flex-shrink: 0;
+}
+.sous-chef .mc-progress-bar {
+	height: 100%;
+	background: var(--interactive-accent);
+	transition: width 0.25s ease;
+}
+
+/* Temporizadores */
+.sous-chef .mc-timers {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 8px 12px 0;
+	flex-shrink: 0;
+}
+.sous-chef .mc-timers.is-empty {
+	display: none;
+}
+.sous-chef .mc-timer {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 6px 8px 6px 14px;
+	border-radius: 12px;
+	background: var(--background-secondary);
+	border: 1px solid var(--background-modifier-border);
+}
+.sous-chef .mc-timer-info {
+	flex: 1;
+	min-width: 0;
+}
+.sous-chef .mc-timer-time {
+	font-size: 1.5em;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.1;
+}
+.sous-chef .mc-timer-label {
+	font-size: 0.8em;
+	color: var(--text-muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.sous-chef .mc-timer.is-paused .mc-timer-time {
+	color: var(--text-muted);
+}
+.sous-chef .mc-timer.is-done {
+	background: var(--color-red);
+	border-color: var(--color-red);
+	color: white;
+	animation: mc-flash 1s ease-in-out infinite;
+}
+.sous-chef .mc-timer.is-done .mc-timer-label {
+	color: rgba(255, 255, 255, 0.85);
+}
+@keyframes mc-flash {
+	50% { opacity: 0.7; }
+}
+.sous-chef .mc-timer-actions {
+	display: flex;
+	gap: 6px;
+	flex-shrink: 0;
+}
+.sous-chef .mc-timer-btn {
+	min-width: 44px;
+	height: 40px;
+	padding: 0 10px;
+	font-size: 0.95em;
+}
+
+/* Tarjeta */
+.sous-chef .mc-card {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	-webkit-overflow-scrolling: touch;
+	padding: 20px 22px;
+	font-size: 1.45em;
+	line-height: 1.5;
+	touch-action: pan-y;
+}
+.sous-chef .mc-card p {
+	margin: 0 0 0.6em;
+}
+.sous-chef .mc-card strong {
+	color: var(--text-accent);
+}
+.sous-chef .mc-card img {
+	max-height: 40vh;
+	border-radius: 8px;
+}
+.sous-chef .mc-card-title {
+	font-size: 1.3em;
+	margin: 0 0 0.2em;
+}
+.sous-chef .mc-meta {
+	color: var(--text-muted);
+	font-size: 0.8em;
+}
+.sous-chef .mc-hint {
+	color: var(--text-faint);
+	font-size: 0.65em;
+	margin: 0.3em 0 0.8em;
+}
+.sous-chef .mc-group {
+	font-size: 0.85em;
+	margin: 1em 0 0.3em;
+	color: var(--text-muted);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+.sous-chef .mc-group-label {
+	font-size: 0.65em;
+	color: var(--text-muted);
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+.sous-chef .mc-step-number {
+	font-size: 2.2em;
+	font-weight: 800;
+	color: var(--interactive-accent);
+	line-height: 1.1;
+	margin-bottom: 0.15em;
+}
+.sous-chef .mc-warning {
+	font-size: 0.7em;
+	padding: 10px 14px;
+	border-radius: 8px;
+	background: rgba(var(--color-orange-rgb), 0.15);
+	margin-bottom: 1em;
+}
+
+/* Ingredientes */
+.sous-chef .mc-ingredients {
+	display: flex;
+	flex-direction: column;
+}
+.sous-chef .mc-ingredient {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	padding: 8px 0;
+	border-bottom: 1px solid var(--background-modifier-border);
+	cursor: pointer;
+	font-size: 0.8em;
+	-webkit-user-select: none;
+	user-select: none;
+}
+.sous-chef .mc-ingredient-text p {
+	margin: 0;
+}
+.sous-chef .mc-check {
+	width: 28px;
+	height: 28px;
+	flex-shrink: 0;
+	border-radius: 50%;
+	border: 2px solid var(--text-faint);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: transparent;
+	margin-top: 2px;
+}
+.sous-chef .mc-check svg {
+	width: 18px;
+	height: 18px;
+}
+.sous-chef .mc-ingredient.is-checked .mc-check {
+	background: var(--interactive-accent);
+	border-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+.sous-chef .mc-ingredient.is-checked .mc-ingredient-text {
+	color: var(--text-faint);
+	text-decoration: line-through;
+}
+
+/* Botones de temporizador en el paso */
+.sous-chef .mc-step-timers {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin-top: 1em;
+}
+.sous-chef .mc-start-timer {
+	font-size: 0.75em;
+	height: auto;
+	padding: 12px 18px;
+	border-radius: 999px;
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+	font-variant-numeric: tabular-nums;
+}
+.sous-chef .mc-start-timer.is-running {
+	background: var(--background-secondary);
+	color: var(--text-normal);
+	border: 1px solid var(--background-modifier-border);
+}
+
+/* Siguiente paso + navegación */
+.sous-chef .mc-next {
+	flex-shrink: 0;
+	padding: 8px 22px;
+	font-size: 0.9em;
+	color: var(--text-muted);
+	border-top: 1px solid var(--background-modifier-border);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.sous-chef .mc-next:empty {
+	display: none;
+}
+.sous-chef .mc-next-label {
+	font-weight: 600;
+}
+
+/* Vista previa grande: ocupa la mitad inferior de la zona de lectura */
+/* El paso actual manda: ocupa al menos la mitad (más si lo necesita) y el siguiente se queda el resto */
+.sous-chef.has-preview .mc-card {
+	flex: 0 1 auto;
+	min-height: 50%;
+}
+.sous-chef .mc-next.is-preview {
+	flex: 1 1 0;
+	min-height: 0;
+	overflow: hidden;
+	position: relative;
+	padding: 14px 22px 0;
+	white-space: normal;
+	font-size: 1.15em;
+	line-height: 1.45;
+	color: var(--text-muted);
+	background: var(--background-secondary);
+	border-top: 2px dashed var(--background-modifier-border-hover, var(--background-modifier-border));
+	cursor: pointer;
+}
+.sous-chef .mc-next.is-preview::after {
+	/* difumina el final si el paso no cabe */
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 2.5em;
+	background: linear-gradient(transparent, var(--background-secondary));
+	pointer-events: none;
+}
+.sous-chef .mc-next.is-preview .mc-next-label {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 0.7em;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--text-faint);
+	margin-bottom: 0.5em;
+}
+.sous-chef .mc-next-icon {
+	display: flex;
+}
+.sous-chef .mc-next-icon svg {
+	width: 1.1em;
+	height: 1.1em;
+}
+.sous-chef .mc-next-text p {
+	margin: 0 0 0.4em;
+}
+.sous-chef .mc-next-text strong {
+	color: inherit;
+}
+.sous-chef .mc-next-text img,
+.sous-chef .mc-next-text .internal-embed {
+	display: none;
+}
+.sous-chef .mc-nav {
+	position: sticky;
+	bottom: 0;
+	z-index: 2;
+	background: var(--background-primary);
+	display: flex;
+	gap: 12px;
+	padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+	flex-shrink: 0;
+}
+/* En el iPhone la barra de Obsidian quedaba pegada: un poco más de aire */
+.is-phone .sous-chef .mc-nav {
+	padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}
+.sous-chef .mc-nav-btn {
+	flex: 1;
+	height: 56px;
+	font-size: 1.15em;
+	font-weight: 600;
+	border-radius: 14px;
+}
+.sous-chef .mc-nav-btn:disabled {
+	opacity: 0.35;
+}
+
+/* Revisión */
+.sous-chef-lint .mc-lint-file {
+	margin-bottom: 1em;
+}
+.sous-chef-lint .mc-lint-file a {
+	font-weight: 600;
+}
+.sous-chef-lint .mc-lint-file ul {
+	margin: 0.3em 0 0;
+	color: var(--text-muted);
+	font-size: 0.9em;
+}
+
+/* Receta incompleta */
+.sous-chef .mc-template {
+	font-size: 0.6em;
+	padding: 12px 14px;
+	border-radius: 8px;
+	background: var(--background-secondary);
+	white-space: pre-wrap;
+	margin: 0.5em 0 1em;
+}
+.sous-chef .mc-open-note {
+	font-size: 0.7em;
+	padding: 12px 18px;
+	height: auto;
+}
