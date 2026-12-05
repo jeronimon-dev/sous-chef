@@ -119,12 +119,12 @@ To install it by hand instead, download `main.js`, `manifest.json` and `styles.c
 
 ## Development
 
-Plain JavaScript, no dependencies. The source is `src/main.js`; `npm run build` checks it and copies it to `main.js`, the file Obsidian loads (it isn't committed: releases build it). Edit `styles.css` directly.
+Plain JavaScript, no dependencies. The source is `src/sous-chef.js`; `npm run build` checks it and copies it to `main.js`, the file Obsidian loads (it isn't committed: releases build it). Edit `styles.css` directly.
 
 ```bash
 npm test                                   # parser, timers and format check
 npm run docs                               # rebuild docs/index.html and docs/en/index.html
-npm run build                              # generate main.js from src/main.js
+npm run build                              # generate main.js from src/sous-chef.js
 sh scripts/install.sh "/path/to/vault"     # copy the plugin into a vault to try it
 ```
 

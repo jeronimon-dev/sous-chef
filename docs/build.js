@@ -1,4 +1,4 @@
-// Genera las páginas del plugin con una demo que usa el src/main.js y styles.css reales:
+// Genera las páginas del plugin con una demo que usa el src/sous-chef.js y styles.css reales:
 //   docs/index.html     (español, desde page.es.html + receta-de-ejemplo.md)
 //   docs/en/index.html  (inglés, desde page.en.html + example-recipe.md)
 // Uso: node docs/build.js
@@ -7,7 +7,7 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
-const main = read('src/main.js').replace(/<\/script/gi, '<\\/script');
+const main = read('src/sous-chef.js').replace(/<\/script/gi, '<\\/script');
 const css = read('styles.css').replace(/<\/style/gi, '<\\/style');
 const pageCss = read('docs/page.css');
 const demo = read('docs/demo.js');
