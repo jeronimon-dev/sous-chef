@@ -44,6 +44,10 @@ If a required section is missing, the cooking view doesn't start and explains wh
 
 Optionally, the note's properties can include `servings` (or `comensales`), shown on the ingredients card, and a `recipe/<type>` (or `receta/<type>`) tag.
 
+### Where to keep your recipes
+
+Keep them in a folder named **`Recipes`** or **`Recetas`** at the root of the vault (subfolders are fine). The cooking view works with any note wherever it is, but the format check for all recipes only looks inside those folders, and *New recipe* creates notes there.
+
 ### Template
 
 The **New recipe (from the template)** command creates a note in the `Recipes` folder (`Recetas` in Spanish) with this structure:

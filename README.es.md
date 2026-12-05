@@ -44,6 +44,10 @@ También se reconocen los encabezados en inglés (`# Ingredients`, `# Instructio
 
 Opcionalmente, en las propiedades (frontmatter) se puede indicar `comensales`, que se muestra en la tarjeta de ingredientes, y un tag `receta/<tipo>`.
 
+### Dónde guardar las recetas
+
+En una carpeta llamada **`Recetas`** o **`Recipes`** en la raíz de la bóveda (puede tener subcarpetas). El modo cocina funciona con cualquier nota esté donde esté, pero la revisión de todas las recetas solo mira dentro de esas carpetas, y *Nueva receta* las crea ahí.
+
 ### Plantilla
 
 El comando **«Nueva receta (con la plantilla)»** crea una nota en la carpeta `Recetas` con esta estructura:
