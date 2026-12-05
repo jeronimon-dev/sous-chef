@@ -9,42 +9,157 @@ const normalizePath = obsidian.normalizePath || ((p) => p);
 
 const VIEW_TYPE = 'sous-chef';
 const MIN_TIMER_SECONDS = 20; // Por debajo de esto no se ofrece temporizador (ej. «10 s. / vel. 9»)
-const RECIPE_FOLDER = 'Recetas/';
 const headerActions = new WeakMap(); // vista de nota → botón del gorro
 const RECIPE_TYPES = ['principal', 'postre', 'sopa', 'bebida', 'salsa', 'desayuno', 'dulce', 'conserva', 'guarnición'];
 
 // Vídeo negro de 2 s. en bucle: plan B para mantener la pantalla encendida si no hay Wake Lock.
 const NOSLEEP_MP4 = 'data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMqbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAlV0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHNbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABeG1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAThzdGJsAAAAuHN0c2QAAAAAAAAAAQAAAKhhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFExhdmM2My4xLjEwMiBsaWJ4MjY0AAAAAAAAAAAAAAAAGP//AAAALmF2Y0MBQsAK/+EAFmdCwArZHsBEAAADAAQAAAMACDxImSABAAVoy4PLIAAAABBwYXNwAAAAAQAAAAEAAAAUYnRydAAAAAAAAApAAAAAAAAAABhzdHRzAAAAAAAAAAEAAAACAABAAAAAABRzdHNzAAAAAAAAAAEAAAABAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAACAAAAAQAAABxzdHN6AAAAAAAAAAAAAAACAAAChgAAAAoAAAAUc3RjbwAAAAAAAAABAAADWgAAAGF1ZHRhAAAAWW1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAALGlsc3QAAAAkqXRvbwAAABxkYXRhAAAAAQAAAABMYXZmNjMuMS4xMDIAAAAIZnJlZQAAAphtZGF0AAACcAYF//9s3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE2NSByMzIyMiBiMzU2MDVhIC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlsZWZ0IDIwMDMtMjAyNSAtIGh0dHA6Ly93d3cudmlkZW9sYW4ub3JnL3gyNjQuaHRtbCAtIG9wdGlvbnM6IGNhYmFjPTAgcmVmPTMgZGVibG9jaz0xOjA6MCBhbmFseXNlPTB4MToweDExMSBtZT1oZXggc3VibWU9NyBwc3k9MSBwc3lfcmQ9MS4wMDowLjAwIG1peGVkX3JlZj0xIG1lX3JhbmdlPTE2IGNocm9tYV9tZT0xIHRyZWxsaXM9MSA4eDhkY3Q9MCBjcW09MCBkZWFkem9uZT0yMSwxMSBmYXN0X3Bza2lwPTEgY2hyb21hX3FwX29mZnNldD0tMiB0aHJlYWRzPTEgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIGNvbnN0cmFpbmVkX2ludHJhPTAgYmZyYW1lcz0wIHdlaWdodHA9MCBrZXlpbnQ9MjUwIGtleWludF9taW49MSBzY2VuZWN1dD00MCBpbnRyYV9yZWZyZXNoPTAgcmNfbG9va2FoZWFkPTQwIHJjPWNyZiBtYnRyZWU9MSBjcmY9MjMuMCBxY29tcD0wLjYwIHFwbWluPTAgcXBtYXg9NjkgcXBzdGVwPTQgaXBfcmF0aW89MS40MCBhcT0xOjEuMDAAgAAAAA5liIQFv///D0UAAU9/gAAAAAZBmjgK+oA=';
 
-/** Plantilla de receta. Mínimo obligatorio: # Ingredientes y # Preparación con listas. # Notas es opcional. */
-const RECIPE_TEMPLATE = `---
-tags:
-  - receta/
-comensales:
----
+/* ------------------------------------------------------------------ */
+/* Idioma: español si Obsidian está en español, inglés en otro caso    */
+/* ------------------------------------------------------------------ */
 
-# Ingredientes
-- 
+const STRINGS = {
+	es: {
+		folder: 'Recetas',
+		newRecipe: 'Nueva receta',
+		template: '---\ntags:\n  - receta/\ncomensales:\n---\n\n# Ingredientes\n- \n\n# Preparación\n- \n\n# Notas\n',
+		secIngredients: 'Ingredientes', secSteps: 'Preparación', secNotes: 'Notas',
+		unitDot: '.', upTo: (x) => `(hasta ${x})`,
+		noFrontmatter: 'No tiene frontmatter (tags y comensales).',
+		noTypeTag: 'Falta el tag de tipo (receta/principal, receta/postre…).',
+		unknownType: (t) => `Tipo de receta desconocido: «${t}».`,
+		noServings: 'Falta el número de comensales.',
+		missingSection: (n) => `Falta la sección «# ${n}» (obligatoria).`,
+		emptySection: (n) => `La sección «# ${n}» está vacía.`,
+		blankBefore: (h) => `Falta una línea en blanco antes de «${h}».`,
+		blankAfter: (h) => `Sobra la línea en blanco después de «${h}».`,
+		zeroDegrees: (n, t) => `Paso ${n}: usar «N/A» en vez de «0 ºC» en ${t}.`,
+		tmIncomplete: (n, t) => `Paso ${n}: notación Thermomix incompleta ${t} (tiempo / velocidad / temperatura).`,
+		looseTime: (n, t) => `Paso ${n}: «${t}» no está en negrita, así que no tendrá temporizador.`,
+		timeUpNotice: (r, l) => `⏰ ¡Tiempo! ${r} · ${l}`,
+		cooking: (t) => `Cocinando: ${t}`,
+		exit: 'Salir de Sous Chef',
+		awakeFail: 'No se pudo mantener la pantalla encendida. Toca de nuevo para reintentar.',
+		awakeOk: 'La pantalla se mantendrá encendida.',
+		counterIngredients: 'Ingredientes',
+		counterStep: (n, m) => `Paso ${n} de ${m}`,
+		counterInvalid: 'No se puede cocinar todavía',
+		counterEnd: 'Fin',
+		screenOff: 'Pantalla: puede apagarse', screenOn: 'Pantalla: siempre encendida',
+		start: 'Empezar ›', next: 'Siguiente ›', prev: '‹ Anterior',
+		nextStep: (n) => `Siguiente · paso ${n}`, firstStep: 'Primer paso: ', lastStep: 'Último paso',
+		invalidTitle: 'Falta algo en la receta',
+		and: ' y ',
+		invalidBody: (list) => `Para cocinarla, la nota necesita la sección ${list}, con una lista debajo.`,
+		minFormat: 'Formato mínimo (las Notas son opcionales):',
+		optional: '(opcional)',
+		openNote: 'Abrir la nota para completarla',
+		ingredients: 'Ingredientes',
+		servings: (n) => `Para ${n} comensales`,
+		tapHint: 'Toca cada ingrediente según lo vayas preparando.',
+		stepLabel: (n, t) => `Paso ${n} · ${t}`,
+		done: '¡Listo! 🎉', notes: 'Notas',
+		timeUp: '¡Tiempo!', paused: ' (en pausa)', startTimer: (x) => `Iniciar ${x}`, stop: 'Parar',
+		lintTitle: 'Revisión de recetas',
+		lintBad: (b, t) => `${b} de ${t} recetas tienen algo que revisar.`,
+		lintOk: (t) => `Las ${t} recetas siguen el formato. 👌`,
+		openFirst: 'Abre primero una receta.',
+		cookWith: 'Cocinar con Sous Chef',
+		cmdCook: 'Cocinar la receta actual',
+		cmdLintAll: 'Revisar el formato de las recetas',
+		cmdLintCurrent: 'Revisar el formato de la receta actual',
+		cmdNew: 'Nueva receta (con la plantilla)',
+		cmdStop: 'Parar las alarmas',
+		created: (f) => `Receta creada en «${f}». Cámbiale el nombre y rellena ingredientes y preparación.`,
+	},
+	en: {
+		folder: 'Recipes',
+		newRecipe: 'New recipe',
+		template: '---\ntags:\n  - recipe/\nservings:\n---\n\n# Ingredients\n- \n\n# Instructions\n- \n\n# Notes\n',
+		secIngredients: 'Ingredients', secSteps: 'Instructions', secNotes: 'Notes',
+		unitDot: '', upTo: (x) => `(up to ${x})`,
+		noFrontmatter: 'No frontmatter (tags and servings).',
+		noTypeTag: 'Missing the type tag (recipe/main, recipe/dessert…).',
+		unknownType: (t) => `Unknown recipe type: “${t}”.`,
+		noServings: 'Missing the number of servings.',
+		missingSection: (n) => `Missing the “# ${n}” section (required).`,
+		emptySection: (n) => `The “# ${n}” section is empty.`,
+		blankBefore: (h) => `Missing a blank line before “${h}”.`,
+		blankAfter: (h) => `Extra blank line after “${h}”.`,
+		zeroDegrees: (n, t) => `Step ${n}: use “N/A” instead of “0 ºC” in ${t}.`,
+		tmIncomplete: (n, t) => `Step ${n}: incomplete Thermomix notation ${t} (time / speed / temperature).`,
+		looseTime: (n, t) => `Step ${n}: “${t}” isn't in bold, so it won't get a timer.`,
+		timeUpNotice: (r, l) => `⏰ Time's up! ${r} · ${l}`,
+		cooking: (t) => `Cooking: ${t}`,
+		exit: 'Exit Sous Chef',
+		awakeFail: "Couldn't keep the screen on. Tap again to retry.",
+		awakeOk: 'The screen will stay on.',
+		counterIngredients: 'Ingredients',
+		counterStep: (n, m) => `Step ${n} of ${m}`,
+		counterInvalid: 'Not ready to cook yet',
+		counterEnd: 'Done',
+		screenOff: 'Screen: may turn off', screenOn: 'Screen: always on',
+		start: 'Start ›', next: 'Next ›', prev: '‹ Back',
+		nextStep: (n) => `Next · step ${n}`, firstStep: 'First step: ', lastStep: 'Last step',
+		invalidTitle: 'Something is missing',
+		and: ' and ',
+		invalidBody: (list) => `To cook it, the note needs the ${list} section, with a list below.`,
+		minFormat: 'Minimum format (Notes are optional):',
+		optional: '(optional)',
+		openNote: 'Open the note to complete it',
+		ingredients: 'Ingredients',
+		servings: (n) => `Serves ${n}`,
+		tapHint: 'Tap each ingredient as you get it ready.',
+		stepLabel: (n, t) => `Step ${n} · ${t}`,
+		done: 'All done! 🎉', notes: 'Notes',
+		timeUp: "Time's up!", paused: ' (paused)', startTimer: (x) => `Start ${x}`, stop: 'Stop',
+		lintTitle: 'Recipe check',
+		lintBad: (b, t) => `${b} of ${t} recipes need a look.`,
+		lintOk: (t) => `All ${t} recipes follow the format. 👌`,
+		openFirst: 'Open a recipe first.',
+		cookWith: 'Cook with Sous Chef',
+		cmdCook: 'Cook the current recipe',
+		cmdLintAll: 'Check the format of all recipes',
+		cmdLintCurrent: 'Check the format of the current recipe',
+		cmdNew: 'New recipe (from the template)',
+		cmdStop: 'Stop the alarms',
+		created: (f) => `Recipe created in “${f}”. Rename it and fill in the ingredients and instructions.`,
+	},
+};
 
-# Preparación
-- 
+let LANG = 'en';
+let S = STRINGS.en;
 
-# Notas
-`;
+/** Idioma de Obsidian: getLanguage() en versiones recientes; si no, el ajuste guardado. */
+function detectLanguage() {
+	try {
+		const raw = typeof obsidian.getLanguage === 'function' ? obsidian.getLanguage() : window.localStorage.getItem('language');
+		return String(raw || 'en').toLowerCase().startsWith('es') ? 'es' : 'en';
+	} catch (e) {
+		return 'en';
+	}
+}
+
+function setLanguage(lang) {
+	LANG = lang === 'es' ? 'es' : 'en';
+	S = STRINGS[LANG];
+}
 
 /** Secciones que faltan para que una nota se pueda cocinar (vacío = todo bien). */
 function missingSections(recipe) {
 	const missing = [];
-	if (!recipe.found.has('ingredients') || !recipe.ingredients.length) missing.push('Ingredientes');
-	if (!recipe.found.has('steps') || !recipe.steps.length) missing.push('Preparación');
+	if (!recipe.found.has('ingredients') || !recipe.ingredients.length) missing.push(S.secIngredients);
+	if (!recipe.found.has('steps') || !recipe.steps.length) missing.push(S.secSteps);
 	return missing;
 }
+
 
 /* ------------------------------------------------------------------ */
 /* Parser                                                              */
 /* ------------------------------------------------------------------ */
 
-const DURATION_RE = /(\d+(?:[.,]\d+)?)(?:\s*-\s*(\d+(?:[.,]\d+)?))?\s*(horas?|h|minutos?|min|segundos?|seg|s)\b\.?/gi;
+const DURATION_RE = /(\d+(?:[.,]\d+)?)(?:\s*-\s*(\d+(?:[.,]\d+)?))?\s*(horas?|hours?|hrs?|h|minutos?|minutes?|mins?|segundos?|seconds?|secs?|seg|s)\b\.?/gi;
 const UNIT_SECONDS = { h: 3600, m: 60, s: 1 };
 
 function toNumber(s) {
@@ -66,9 +181,12 @@ function parseDuration(str) {
 		found = true;
 		return ' ';
 	});
-	if (!found || /[^\s,y]/i.test(rest)) return null;
+	if (!found || /[^\s,]/.test(rest.replace(/\b(?:y|and)\b/gi, ' '))) return null;
 	return { min: Math.round(min), max: Math.round(max), text };
 }
+
+/** Notación Thermomix: (tiempo / vel. … / temperatura), también «speed» en inglés. */
+const TM_RE_SOURCE = '\\(([^()]*\\/\\s*(?:vel|speed)[^()]*)\\)';
 
 /** Temporizadores de un paso: tiempos en negrita (**35 min.**) y notación Thermomix ((10 min. / vel. 1 / Varoma)). */
 function findTimers(text) {
@@ -83,8 +201,8 @@ function findTimers(text) {
 	};
 	let m;
 	const boldRe = /\*\*([^*]+?)\*\*/g;
-	while ((m = boldRe.exec(text))) add(parseDuration(m[1]), 'negrita');
-	const tmRe = /\(([^()]*\/\s*vel[^()]*)\)/gi;
+	while ((m = boldRe.exec(text))) add(parseDuration(m[1]), 'bold');
+	const tmRe = new RegExp(TM_RE_SOURCE, 'gi');
 	while ((m = tmRe.exec(text))) add(parseDuration(m[1].split('/')[0]), 'thermomix');
 	return timers;
 }
@@ -205,50 +323,53 @@ function getTags(fm) {
 	return raw.filter(Boolean).map((t) => String(t).replace(/^#/, ''));
 }
 
-const LOOSE_TIME_RE = /\b\d+(?:[.,]\d+)?(?:\s*-\s*\d+(?:[.,]\d+)?)?\s*(?:minutos?\b|min\b\.?|horas?\b|h\.|segundos?\b|seg\b\.?)/i;
+const LOOSE_TIME_RE = /\b\d+(?:[.,]\d+)?(?:\s*-\s*\d+(?:[.,]\d+)?)?\s*(?:minutos?\b|minutes?\b|mins?\b\.?|horas?\b|hours?\b|hrs?\b\.?|h\.|segundos?\b|seconds?\b|secs?\b\.?|seg\b\.?)/i;
+const RECIPE_TYPES_EN = ['main', 'dessert', 'soup', 'drink', 'sauce', 'breakfast', 'sweet', 'preserve', 'side', 'starter', 'snack', 'baking'];
 
 /** Devuelve una lista de problemas de formato. `fm` es el frontmatter ya parseado (o null). */
 function lintRecipe(md, fm) {
 	const issues = [];
-	if (getTags(fm).includes('referencia')) return issues; // notas de referencia: no son recetas
-	if (!FRONTMATTER_RE.test(md)) issues.push('No tiene frontmatter (tags y comensales).');
 	const tags = getTags(fm);
-	const typeTags = tags.filter((t) => t.startsWith('receta/'));
-	if (!typeTags.length) issues.push('Falta el tag de tipo (receta/principal, receta/postre…).');
+	if (tags.includes('referencia') || tags.includes('reference')) return issues; // notas de referencia: no son recetas
+	if (!FRONTMATTER_RE.test(md)) issues.push(S.noFrontmatter);
+	const typeTags = tags.filter((t) => t.startsWith('receta/') || t.startsWith('recipe/'));
+	if (!typeTags.length) issues.push(S.noTypeTag);
 	for (const t of typeTags) {
-		const type = t.slice('receta/'.length);
-		if (!RECIPE_TYPES.includes(type)) issues.push(`Tipo de receta desconocido: «${t}».`);
+		const [prefix, type] = t.split('/');
+		const known = prefix === 'receta' ? RECIPE_TYPES : RECIPE_TYPES_EN;
+		if (!known.includes(type)) issues.push(S.unknownType(t));
 	}
-	if (!fm || fm.comensales == null || String(fm.comensales).trim() === '') issues.push('Falta el número de comensales.');
+	const servings = fm && (fm.comensales != null ? fm.comensales : fm.servings);
+	if (servings == null || String(servings).trim() === '') issues.push(S.noServings);
 
 	const body = stripFrontmatter(md);
 	const { sections, found } = splitSections(body);
-	if (!found.has('ingredients')) issues.push('Falta la sección «# Ingredientes» (obligatoria).');
-	else if (!parseIngredients(sections.ingredients).length) issues.push('La sección «# Ingredientes» está vacía.');
-	if (!found.has('steps')) issues.push('Falta la sección «# Preparación» (obligatoria).');
-	else if (!parseSteps(sections.steps).length) issues.push('La sección «# Preparación» está vacía.');
+	if (!found.has('ingredients')) issues.push(S.missingSection(S.secIngredients));
+	else if (!parseIngredients(sections.ingredients).length) issues.push(S.emptySection(S.secIngredients));
+	if (!found.has('steps')) issues.push(S.missingSection(S.secSteps));
+	else if (!parseSteps(sections.steps).length) issues.push(S.emptySection(S.secSteps));
 
 	// Saltos de línea alrededor de los headings
 	const lines = body.split(/\r?\n/);
 	const firstContent = lines.findIndex((l) => l.trim());
 	lines.forEach((line, i) => {
 		if (!HEADING_RE.test(line)) return;
-		if (i > firstContent && lines[i - 1].trim() !== '' && !HEADING_RE.test(lines[i - 1])) issues.push(`Falta una línea en blanco antes de «${line.trim()}».`);
+		if (i > firstContent && lines[i - 1].trim() !== '' && !HEADING_RE.test(lines[i - 1])) issues.push(S.blankBefore(line.trim()));
 		if (i + 1 < lines.length && lines[i + 1].trim() === '' && lines.slice(i + 1).some((l) => l.trim()))
-			issues.push(`Sobra la línea en blanco después de «${line.trim()}».`);
+			issues.push(S.blankAfter(line.trim()));
 	});
 
 	// Pasos
 	const steps = parseSteps(sections.steps);
 	steps.forEach((s) => {
-		const tm = s.text.match(/\(([^()]*\/\s*vel[^()]*)\)/gi) || [];
+		const tm = s.text.match(new RegExp(TM_RE_SOURCE, 'gi')) || [];
 		for (const t of tm) {
-			if (/\b0\s*º\s*C/i.test(t)) issues.push(`Paso ${s.n}: usar «N/A» en vez de «0 ºC» en ${t}.`);
-			if (t.split('/').length < 3) issues.push(`Paso ${s.n}: notación Thermomix incompleta ${t} (tiempo / velocidad / temperatura).`);
+			if (/\b0\s*[º°]\s*C/i.test(t)) issues.push(S.zeroDegrees(s.n, t));
+			if (t.split('/').length < 3) issues.push(S.tmIncomplete(s.n, t));
 		}
-		const clean = s.text.replace(/\*\*[^*]+?\*\*/g, '').replace(/\([^()]*\/\s*vel[^()]*\)/gi, '');
+		const clean = s.text.replace(/\*\*[^*]+?\*\*/g, '').replace(new RegExp(TM_RE_SOURCE, 'gi'), '');
 		const loose = clean.match(LOOSE_TIME_RE);
-		if (loose) issues.push(`Paso ${s.n}: «${loose[0].trim()}» no está en negrita, así que no tendrá temporizador.`);
+		if (loose) issues.push(S.looseTime(s.n, loose[0].trim()));
 	});
 	return issues;
 }
@@ -267,10 +388,11 @@ function formatClock(ms) {
 }
 
 function formatShort(seconds) {
-	if (seconds % 3600 === 0) return `${seconds / 3600} h.`;
-	if (seconds >= 3600) return `${Math.floor(seconds / 3600)} h. ${Math.round((seconds % 3600) / 60)} min.`;
-	if (seconds % 60 === 0) return `${seconds / 60} min.`;
-	return seconds < 60 ? `${seconds} s.` : `${Math.floor(seconds / 60)} min. ${seconds % 60} s.`;
+	const d = S.unitDot;
+	if (seconds % 3600 === 0) return `${seconds / 3600} h${d}`;
+	if (seconds >= 3600) return `${Math.floor(seconds / 3600)} h${d} ${Math.round((seconds % 3600) / 60)} min${d}`;
+	if (seconds % 60 === 0) return `${seconds / 60} min${d}`;
+	return seconds < 60 ? `${seconds} s${d}` : `${Math.floor(seconds / 60)} min${d} ${seconds % 60} s${d}`;
 }
 
 /** Valor dinámico vía variable CSS (las normas de Obsidian piden no escribir estilos en línea). */
@@ -473,7 +595,7 @@ class TimerManager {
 		for (const t of this.timers) {
 			if (!t.done && !t.paused && t.endAt <= now) {
 				t.done = true;
-				new Notice(`⏰ ¡Tiempo! ${t.recipe} · ${t.label}`, 8000);
+				new Notice(S.timeUpNotice(t.recipe, t.label), 8000);
 				this.lastBeep = 0;
 			}
 			if (t.done) ringing = true;
@@ -510,7 +632,7 @@ class CookingView extends ItemView {
 		this.scope.register([], ' ', () => { this.go(1); return false; });
 	}
 	getViewType() { return VIEW_TYPE; }
-	getDisplayText() { return this.title ? `Cocinando: ${this.title}` : 'Sous Chef'; }
+	getDisplayText() { return this.title ? S.cooking(this.title) : 'Sous Chef'; }
 	getIcon() { return 'chef-hat'; }
 	getState() { return { file: this.filePath }; }
 
@@ -549,7 +671,7 @@ class CookingView extends ItemView {
 		root.empty();
 		root.addClass('sous-chef');
 		const header = root.createDiv('mc-header');
-		this.closeBtn = header.createEl('button', { cls: 'mc-icon-btn', attr: { 'aria-label': 'Salir de Sous Chef' } });
+		this.closeBtn = header.createEl('button', { cls: 'mc-icon-btn', attr: { 'aria-label': S.exit } });
 		obsidian.setIcon(this.closeBtn, 'x');
 		this.closeBtn.onclick = () => this.leaf.detach();
 		const titles = header.createDiv('mc-titles');
@@ -559,17 +681,15 @@ class CookingView extends ItemView {
 		this.awakeBtn.onclick = () => {
 			const a = this.plugin.awake;
 			if (a.mode === 'off') a.acquire();
-			new Notice(a.mode === 'off'
-				? 'No se pudo mantener la pantalla encendida. Toca de nuevo para reintentar.'
-				: 'La pantalla se mantendrá encendida.');
+			new Notice(a.mode === 'off' ? S.awakeFail : S.awakeOk);
 		};
 		this.progressEl = root.createDiv('mc-progress').createDiv('mc-progress-bar');
 		this.timersEl = root.createDiv('mc-timers');
 		this.cardEl = root.createDiv('mc-card');
 		this.nextEl = root.createDiv('mc-next');
 		const nav = root.createDiv('mc-nav');
-		this.prevBtn = nav.createEl('button', { cls: 'mc-nav-btn', text: '‹ Anterior' });
-		this.nextBtn = nav.createEl('button', { cls: 'mc-nav-btn mod-cta', text: 'Siguiente ›' });
+		this.prevBtn = nav.createEl('button', { cls: 'mc-nav-btn', text: S.prev });
+		this.nextBtn = nav.createEl('button', { cls: 'mc-nav-btn mod-cta', text: S.next });
 		this.prevBtn.onclick = () => this.go(-1);
 		this.nextBtn.onclick = () => this.go(1);
 		this.setupSwipe(this.cardEl);
@@ -670,10 +790,10 @@ class CookingView extends ItemView {
 		const card = this.cards[this.index];
 		let counter = '';
 		if (!card) counter = '';
-		else if (card.kind === 'ingredients') counter = 'Ingredientes';
-		else if (card.kind === 'step') counter = `Paso ${card.step.n} de ${steps}`;
-		else if (card.kind === 'invalid') counter = 'No se puede cocinar todavía';
-		else counter = 'Fin';
+		else if (card.kind === 'ingredients') counter = S.counterIngredients;
+		else if (card.kind === 'step') counter = S.counterStep(card.step.n, steps);
+		else if (card.kind === 'invalid') counter = S.counterInvalid;
+		else counter = S.counterEnd;
 		this.counterEl.setText(counter);
 		const pct = this.cards.length > 1 ? (this.index / (this.cards.length - 1)) * 100 : 100;
 		setCssVar(this.progressEl, '--sc-progress', `${pct}%`);
@@ -684,7 +804,7 @@ class CookingView extends ItemView {
 		const mode = this.plugin.awake.mode;
 		obsidian.setIcon(this.awakeBtn, mode === 'off' ? 'moon' : 'sun');
 		this.awakeBtn.toggleClass('is-off', mode === 'off');
-		this.awakeBtn.setAttr('aria-label', mode === 'off' ? 'Pantalla: puede apagarse' : 'Pantalla: siempre encendida');
+		this.awakeBtn.setAttr('aria-label', mode === 'off' ? S.screenOff : S.screenOn);
 	}
 
 	md(text, el) {
@@ -701,7 +821,7 @@ class CookingView extends ItemView {
 		const card = this.cards[this.index];
 		this.prevBtn.disabled = this.index === 0;
 		this.nextBtn.disabled = this.index >= this.cards.length - 1;
-		this.nextBtn.setText(card && card.kind === 'ingredients' ? 'Empezar ›' : 'Siguiente ›');
+		this.nextBtn.setText(card && card.kind === 'ingredients' ? S.start : S.next);
 		if (!card) return;
 
 		if (card.kind === 'invalid') this.renderInvalid(el, card);
@@ -722,35 +842,36 @@ class CookingView extends ItemView {
 			this.contentEl.addClass('has-preview');
 			const label = this.nextEl.createDiv('mc-next-label');
 			obsidian.setIcon(label.createSpan('mc-next-icon'), 'arrow-down');
-			label.createSpan({ text: `Siguiente · paso ${next.step.n}` });
+			label.createSpan({ text: S.nextStep(next.step.n) });
 			this.md(next.step.text, this.nextEl.createDiv('mc-next-text'));
 			this.nextEl.onclick = (e) => { if (!e.target.closest('a')) this.go(1); };
 		} else if (next && next.kind === 'step') {
-			this.nextEl.createSpan({ cls: 'mc-next-label', text: 'Primer paso: ' });
+			this.nextEl.createSpan({ cls: 'mc-next-label', text: S.firstStep });
 			this.nextEl.createSpan({ text: plainText(next.step.text) });
 		} else if (next && next.kind === 'end') {
-			this.nextEl.createSpan({ cls: 'mc-next-label', text: 'Último paso' });
+			this.nextEl.createSpan({ cls: 'mc-next-label', text: S.lastStep });
 		}
 		this.renderTimers();
 		window.requestAnimationFrame(() => this.fitToScreen());
 	}
 
 	renderInvalid(el, card) {
-		el.createEl('h2', { cls: 'mc-card-title', text: 'Falta algo en la receta' });
-		const list = card.missing.map((m) => `«# ${m}»`).join(' y ');
-		el.createDiv({ cls: 'mc-warning', text: `Para cocinarla, la nota necesita la sección ${list}, con una lista debajo.` });
-		el.createDiv({ cls: 'mc-meta', text: 'Formato mínimo (las Notas son opcionales):' });
-		el.createEl('pre', { cls: 'mc-template', text: RECIPE_TEMPLATE.replace(/^---[\s\S]*?---\n\n/, '').replace('# Notas\n', '# Notas (opcional)\n') });
-		const btn = el.createEl('button', { cls: 'mod-cta mc-open-note', text: 'Abrir la nota para completarla' });
+		el.createEl('h2', { cls: 'mc-card-title', text: S.invalidTitle });
+		const list = card.missing.map((m) => `“# ${m}”`).join(S.and);
+		el.createDiv({ cls: 'mc-warning', text: S.invalidBody(list) });
+		el.createDiv({ cls: 'mc-meta', text: S.minFormat });
+		el.createEl('pre', { cls: 'mc-template', text: S.template.replace(/^---[\s\S]*?---\n\n/, '').replace(`# ${S.secNotes}\n`, `# ${S.secNotes} ${S.optional}\n`) });
+		const btn = el.createEl('button', { cls: 'mod-cta mc-open-note', text: S.openNote });
 		btn.onclick = () => { if (this.file) this.app.workspace.getLeaf(false).openFile(this.file); };
 	}
 
 	renderIngredients(el, card) {
-		el.createEl('h2', { cls: 'mc-card-title', text: 'Ingredientes' });
-		if (card.fm.comensales != null && String(card.fm.comensales).trim() !== '') {
-			el.createDiv({ cls: 'mc-meta', text: `Para ${card.fm.comensales} comensales` });
+		el.createEl('h2', { cls: 'mc-card-title', text: S.ingredients });
+		const servings = card.fm.comensales != null ? card.fm.comensales : card.fm.servings;
+		if (servings != null && String(servings).trim() !== '') {
+			el.createDiv({ cls: 'mc-meta', text: S.servings(servings) });
 		}
-		el.createDiv({ cls: 'mc-hint', text: 'Toca cada ingrediente según lo vayas preparando.' });
+		el.createDiv({ cls: 'mc-hint', text: S.tapHint });
 		const checked = this.plugin.checked[this.filePath] || (this.plugin.checked[this.filePath] = new Set());
 		this.recipe.ingredients.forEach((g, gi) => {
 			if (g.title) el.createEl('h3', { cls: 'mc-group', text: g.title });
@@ -781,13 +902,13 @@ class CookingView extends ItemView {
 				const key = `${this.filePath}#${step.n}#${t.key}`;
 				const btn = box.createEl('button', { cls: 'mc-start-timer' });
 				btn.dataset.key = key;
-				btn.dataset.text = t.min === t.max ? formatShort(t.min) : `${formatShort(t.min)} (hasta ${formatShort(t.max)})`;
+				btn.dataset.text = t.min === t.max ? formatShort(t.min) : `${formatShort(t.min)} ${S.upTo(formatShort(t.max))}`;
 				btn.onclick = () => {
 					const running = this.plugin.timers.find(key);
 					if (running) return;
 					this.plugin.timers.start({
 						key,
-						label: `Paso ${step.n} · ${t.text}`,
+						label: S.stepLabel(step.n, t.text),
 						recipe: this.title,
 						seconds: t.min,
 						extra: t.max - t.min,
@@ -798,9 +919,9 @@ class CookingView extends ItemView {
 	}
 
 	renderEnd(el) {
-		el.createEl('h2', { cls: 'mc-card-title', text: '¡Listo! 🎉' });
+		el.createEl('h2', { cls: 'mc-card-title', text: S.done });
 		if (this.recipe.notes) {
-			el.createEl('h3', { cls: 'mc-group', text: 'Notas' });
+			el.createEl('h3', { cls: 'mc-group', text: S.notes });
 			this.md(this.recipe.notes, el.createDiv('mc-notes'));
 		}
 	}
@@ -819,7 +940,7 @@ class CookingView extends ItemView {
 				entry = this.buildTimerChip(t, state);
 				this.timerEls.set(t.id, entry);
 			}
-			entry.time.setText(t.done ? '¡Tiempo!' : formatClock(tm.remaining(t)));
+			entry.time.setText(t.done ? S.timeUp : formatClock(tm.remaining(t)));
 		}
 		for (const [id, entry] of this.timerEls) {
 			if (!alive.has(id)) { entry.el.remove(); this.timerEls.delete(id); }
@@ -831,7 +952,7 @@ class CookingView extends ItemView {
 		this.cardEl.querySelectorAll('.mc-start-timer').forEach((btn) => {
 			const t = tm.find(btn.dataset.key);
 			btn.toggleClass('is-running', !!t);
-			btn.setText(t ? (t.done ? '⏰ ¡Tiempo!' : `⏱ ${formatClock(tm.remaining(t))}${t.paused ? ' (en pausa)' : ''}`) : `⏱ Iniciar ${btn.dataset.text}`);
+			btn.setText(t ? (t.done ? `⏰ ${S.timeUp}` : `⏱ ${formatClock(tm.remaining(t))}${t.paused ? S.paused : ''}`) : `⏱ ${S.startTimer(btn.dataset.text)}`);
 		});
 	}
 
@@ -848,8 +969,8 @@ class CookingView extends ItemView {
 		};
 		if (state === 'done') {
 			if (t.extra > 0) button(`+${formatShort(t.extra)}`, '', () => tm.add(t, t.extra));
-			button('+1 min.', '', () => tm.add(t, 60));
-			button('Parar', 'mod-warning', () => tm.remove(t));
+			button(`+${formatShort(60)}`, '', () => tm.add(t, 60));
+			button(S.stop, 'mod-warning', () => tm.remove(t));
 		} else {
 			button(state === 'paused' ? '▶' : '❚❚', '', () => tm.toggle(t));
 			button('+1', '', () => tm.add(t, 60));
@@ -872,10 +993,10 @@ class LintModal extends Modal {
 	onOpen() {
 		const { contentEl } = this;
 		contentEl.addClass('sous-chef-lint');
-		this.titleEl.setText('Revisión de recetas');
+		this.titleEl.setText(S.lintTitle);
 		const bad = this.results.length;
 		contentEl.createEl('p', {
-			text: bad ? `${bad} de ${this.total} recetas tienen algo que revisar.` : `Las ${this.total} recetas siguen el formato. 👌`,
+			text: bad ? S.lintBad(bad, this.total) : S.lintOk(this.total),
 		});
 		for (const { file, issues } of this.results) {
 			const box = contentEl.createDiv('mc-lint-file');
@@ -898,6 +1019,7 @@ class LintModal extends Modal {
 
 class ModoCocinaPlugin extends Plugin {
 	async onload() {
+		setLanguage(detectLanguage());
 		this.awake = new KeepAwake();
 		this.registerDomEvent(document, 'visibilitychange', () => this.awake.onVisibilityChange());
 		this.timers = new TimerManager();
@@ -906,15 +1028,15 @@ class ModoCocinaPlugin extends Plugin {
 
 		this.registerView(VIEW_TYPE, (leaf) => new CookingView(leaf, this));
 
-		this.addRibbonIcon('chef-hat', 'Cocinar con Sous Chef', () => {
+		this.addRibbonIcon('chef-hat', S.cookWith, () => {
 			const f = this.app.workspace.getActiveFile();
 			if (f && f.extension === 'md') this.openCooking(f);
-			else new Notice('Abre primero una receta.');
+			else new Notice(S.openFirst);
 		});
 
 		this.addCommand({
 			id: 'abrir',
-			name: 'Cocinar la receta actual',
+			name: S.cmdCook,
 			icon: 'chef-hat',
 			checkCallback: (checking) => {
 				const f = this.app.workspace.getActiveFile();
@@ -923,20 +1045,20 @@ class ModoCocinaPlugin extends Plugin {
 				return true;
 			},
 		});
-		this.addCommand({ id: 'revisar', name: 'Revisar el formato de las recetas', icon: 'list-checks', callback: () => this.lintAll() });
-		this.addCommand({ id: 'revisar-actual', name: 'Revisar el formato de la receta actual', icon: 'list-checks',
+		this.addCommand({ id: 'revisar', name: S.cmdLintAll, icon: 'list-checks', callback: () => this.lintAll() });
+		this.addCommand({ id: 'revisar-actual', name: S.cmdLintCurrent, icon: 'list-checks',
 			checkCallback: (checking) => {
 				const f = this.app.workspace.getActiveFile();
 				if (!f || f.extension !== 'md') return false;
 				if (!checking) this.lintFiles([f]);
 				return true;
 			} });
-		this.addCommand({ id: 'nueva-receta', name: 'Nueva receta (con la plantilla)', icon: 'file-plus', callback: () => this.newRecipe() });
-		this.addCommand({ id: 'parar-alarmas', name: 'Parar las alarmas', icon: 'bell-off', callback: () => this.timers.stopAlarms() });
+		this.addCommand({ id: 'nueva-receta', name: S.cmdNew, icon: 'file-plus', callback: () => this.newRecipe() });
+		this.addCommand({ id: 'parar-alarmas', name: S.cmdStop, icon: 'bell-off', callback: () => this.timers.stopAlarms() });
 
 		this.registerEvent(this.app.workspace.on('file-menu', (menu, file) => {
 			if (!(file instanceof TFile) || file.extension !== 'md') return;
-			menu.addItem((item) => item.setTitle('Cocinar con Sous Chef').setIcon('chef-hat').onClick(() => this.openCooking(file)));
+			menu.addItem((item) => item.setTitle(S.cookWith).setIcon('chef-hat').onClick(() => this.openCooking(file)));
 		}));
 
 		// Botón con el gorro de chef en la cabecera de las recetas
@@ -946,7 +1068,7 @@ class ModoCocinaPlugin extends Plugin {
 				if (!view || typeof view.addAction !== 'function') return;
 				const existing = headerActions.get(view);
 				if (existing && existing.isConnected) return;
-				headerActions.set(view, view.addAction('chef-hat', 'Cocinar con Sous Chef', () => { if (view.file) this.openCooking(view.file); }));
+				headerActions.set(view, view.addAction('chef-hat', S.cookWith, () => { if (view.file) this.openCooking(view.file); }));
 			});
 		};
 		this.app.workspace.onLayoutReady(addActions);
@@ -973,23 +1095,23 @@ class ModoCocinaPlugin extends Plugin {
 	}
 
 	async newRecipe() {
-		const folder = normalizePath(RECIPE_FOLDER);
+		const folder = normalizePath(S.folder);
 		if (!this.app.vault.getAbstractFileByPath(folder)) await this.app.vault.createFolder(folder);
 		let path;
 		for (let i = 1; ; i++) {
-			path = normalizePath(`${folder}/Nueva receta${i > 1 ? ` ${i}` : ''}.md`);
+			path = normalizePath(`${folder}/${S.newRecipe}${i > 1 ? ` ${i}` : ''}.md`);
 			if (!this.app.vault.getAbstractFileByPath(path)) break;
 		}
-		const file = await this.app.vault.create(path, RECIPE_TEMPLATE);
+		const file = await this.app.vault.create(path, S.template);
 		await this.app.workspace.getLeaf(false).openFile(file);
-		new Notice('Receta creada en «' + folder + '». Cámbiale el nombre y rellena ingredientes y preparación.');
+		new Notice(S.created(folder));
 	}
 
 	isRecipe(file) {
 		if (file.path.startsWith('_templates/')) return false;
-		if (file.path.startsWith(RECIPE_FOLDER)) return true;
+		if (file.path.startsWith('Recetas/') || file.path.startsWith('Recipes/')) return true;
 		const fm = (this.app.metadataCache.getFileCache(file) || {}).frontmatter;
-		return getTags(fm).some((t) => t.startsWith('receta'));
+		return getTags(fm).some((t) => t.startsWith('receta') || t.startsWith('recipe'));
 	}
 
 	lintAll() {
@@ -1001,7 +1123,7 @@ class ModoCocinaPlugin extends Plugin {
 		files.sort((a, b) => a.path.localeCompare(b.path));
 		for (const file of files) {
 			const md = await this.app.vault.cachedRead(file);
-			if (/borrador|pasar a limpio/i.test(file.basename)) continue;
+			if (/borrador|pasar a limpio|draft/i.test(file.basename)) continue;
 			const fm = (this.app.metadataCache.getFileCache(file) || {}).frontmatter || null;
 			const issues = lintRecipe(md, fm);
 			if (issues.length) results.push({ file, issues });
@@ -1012,5 +1134,5 @@ class ModoCocinaPlugin extends Plugin {
 
 module.exports = {
 	default: ModoCocinaPlugin,
-	_internals: { parseDuration, findTimers, parseRecipe, lintRecipe, getTags, formatShort },
+	_internals: { parseDuration, findTimers, parseRecipe, lintRecipe, getTags, formatShort, setLanguage, detectLanguage, STRINGS },
 };

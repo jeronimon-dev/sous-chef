@@ -2,13 +2,13 @@
 
 *Your kitchen assistant in Obsidian.* · [Leer en español](README.es.md)
 
-**[Try the live demo →](https://jeronimon-dev.github.io/sous-chef/)**
+**[Try the live demo →](https://jeronimon-dev.github.io/sous-chef/en/)** It isn't a video or a mockup: it's the real plugin code running in your browser.
 
 Sous Chef turns a recipe note into a **step-by-step cooking view** for your phone or tablet on the kitchen counter: big cards, **timers** that come straight from the recipe, and a **screen that stays on** while you cook.
 
 Works on iPhone, iPad, Android and desktop.
 
-> The interface is currently in Spanish. Recipes can use Spanish or English headings.
+> The interface follows Obsidian's language: Spanish if Obsidian is in Spanish, English otherwise. Recipes can be written in either language.
 
 ## Features
 
@@ -25,13 +25,13 @@ Works on iPhone, iPad, Android and desktop.
 A recipe is a normal Markdown note with, **at least**, these two sections, each with a list:
 
 ```markdown
-# Ingredientes
-- 600 g. de harina de fuerza
-- 2 cebollas
+# Ingredients
+- 600 g bread flour
+- 2 onions
 
-# Preparación
-- Picar las **2 cebollas**.
-- Hornear a 200 ºC durante **35-40 min.**
+# Instructions
+- Chop the **2 onions**.
+- Bake at 200 ºC for **35-40 min**
 ```
 
 | Section | Required | Contents |
@@ -42,26 +42,26 @@ A recipe is a normal Markdown note with, **at least**, these two sections, each 
 
 If a required section is missing, the cooking view doesn't start and explains what's missing.
 
-Optionally, the note's properties can include `comensales` (servings), shown on the ingredients card, and a `receta/<type>` tag.
+Optionally, the note's properties can include `servings` (or `comensales`), shown on the ingredients card, and a `recipe/<type>` (or `receta/<type>`) tag.
 
 ### Template
 
-The **«Nueva receta (con la plantilla)»** command creates a note in the `Recetas` folder with this structure:
+The **New recipe (from the template)** command creates a note in the `Recipes` folder (`Recetas` in Spanish) with this structure:
 
 ```markdown
 ---
 tags:
-  - receta/
-comensales:
+  - recipe/
+servings:
 ---
 
-# Ingredientes
+# Ingredients
 - 
 
-# Preparación
+# Instructions
 - 
 
-# Notas
+# Notes
 ```
 
 You can also copy it to your templates folder and use it with the core *Templates* plugin or with *Templater*.
@@ -70,13 +70,13 @@ You can also copy it to your templates folder and use it with the core *Template
 
 A step gets a timer when it contains a time marked in one of these two ways:
 
-1. **Time in bold**, with nothing else inside the bold: `Bake at 200 ºC for **35-40 min.**`
-2. **Thermomix notation** `(time / speed / temperature)`: the time is detected automatically: `Sauté (18-20 min. / vel. cuchara / Varoma)`
+1. **Time in bold**, with nothing else inside the bold: `Bake at 200 ºC for **35-40 min**`
+2. **Thermomix notation** in parentheses, with `speed` or `vel.`: the time is detected automatically: `Sauté (18-20 min / speed 1 / Varoma)`
 
 Details:
 
-- Units: `s.`, `min.`, `h.` (also `segundos`, `minutos`, `horas`). They can be combined: `**1 h. 30 min.**`.
-- **Ranges** (`**35-40 min.**`): the timer starts with the minimum and, when it rings, offers a button to add the rest up to the maximum.
+- Units: `s`, `sec`, `min`, `h`, `hr` (with or without a dot) or the full words in English or Spanish (`seconds`, `minutes`, `hours`, `segundos`, `minutos`, `horas`). They can be combined: `**1 h 30 min**`.
+- **Ranges** (`**35-40 min**`): the timer starts with the minimum and, when it rings, offers a button to add the rest up to the maximum.
 - Times under 20 seconds don't create a timer.
 - A time that isn't in bold (*"bake for 40 minutes"*) has no timer; the format check points it out.
 
@@ -85,20 +85,20 @@ Details:
 Open a recipe and start cooking in any of these ways:
 
 - the **chef's hat** icon in the note header or in the ribbon;
-- the **«Cocinar la receta actual»** command;
-- **«Cocinar con Sous Chef»** in the note's menu (or long-press it in the file explorer).
+- the **Cook the current recipe** command;
+- **Cook with Sous Chef** in the note's menu (or long-press it in the file explorer).
 
 ### Commands
 
 | Command | What it does |
 |---|---|
-| Cocinar la receta actual | Opens the cooking view for the active note. |
-| Nueva receta (con la plantilla) | Creates an empty recipe in `Recetas/`. |
-| Revisar el formato de las recetas | Lists recipes with format problems. |
-| Revisar el formato de la receta actual | The same, for the open note only. |
-| Parar las alarmas | Silences ringing timers. |
+| Cook the current recipe | Opens the cooking view for the active note. |
+| New recipe (from the template) | Creates an empty recipe in `Recipes/`. |
+| Check the format of all recipes | Lists recipes with format problems. |
+| Check the format of the current recipe | The same, for the open note only. |
+| Stop the alarms | Silences ringing timers. |
 
-The format check looks at notes in the `Recetas` folder and notes with a `receta/…` tag. It skips notes tagged `referencia` and notes with *borrador* or *pasar a limpio* in their name.
+The format check looks at notes in the `Recipes` or `Recetas` folder and notes with a `recipe/…` or `receta/…` tag. It skips notes tagged `reference` (or `referencia`) and notes with *draft*, *borrador* or *pasar a limpio* in their name.
 
 ## Known limitations
 
@@ -117,11 +117,11 @@ Plain JavaScript, no build step: edit `main.js` and `styles.css` directly.
 
 ```bash
 npm test                                   # parser, timers and format check
-npm run docs                               # rebuild docs/index.html (page with a live demo)
+npm run docs                               # rebuild docs/index.html and docs/en/index.html
 sh scripts/install.sh "/path/to/vault"     # copy the plugin into a vault to try it
 ```
 
-`docs/index.html` is the project page; it embeds the real `main.js` and `styles.css` to run a live demo.
+`docs/index.html` (Spanish) and `docs/en/index.html` (English) are the project pages, built from `docs/page.es.html`, `docs/page.en.html`, `docs/page.css` and `docs/demo.js`. They embed the real `main.js` and `styles.css` to run a live demo.
 
 ## License
 

@@ -15,7 +15,8 @@ Module._load = function (request, ...rest) {
 	}
 	return realLoad.call(this, request, ...rest);
 };
-const { parseDuration, findTimers, parseRecipe, lintRecipe } = require('../main.js')._internals;
+const { parseDuration, findTimers, parseRecipe, lintRecipe, setLanguage, formatShort } = require('../main.js')._internals;
+setLanguage('es'); // los tests de abajo esperan mensajes en español; los de inglés lo cambian
 
 const span = (s) => {
 	const d = parseDuration(s);
@@ -39,7 +40,7 @@ test('parseDuration: las cantidades no son tiempos', () => {
 
 test('findTimers: negrita y notación Thermomix', () => {
 	const pick = (s) => findTimers(s).map((t) => [t.min, t.max, t.source]);
-	assert.deepStrictEqual(pick('Hornear a 200 ºC durante **35-40 min.** con los **22 g. de mantequilla**'), [[2100, 2400, 'negrita']]);
+	assert.deepStrictEqual(pick('Hornear a 200 ºC durante **35-40 min.** con los **22 g. de mantequilla**'), [[2100, 2400, 'bold']]);
 	assert.deepStrictEqual(pick('Sofreír (18-20 min. / vel. cuchara / Varoma).'), [[1080, 1200, 'thermomix']]);
 	assert.deepStrictEqual(pick('(5 min. / giro inverso / vel. cuchara / 100 ºC)'), [[300, 300, 'thermomix']]);
 	assert.deepStrictEqual(pick('Mezclar (10 s. / vel. 3 / N/A).'), [], 'menos de 20 s. no crea temporizador');
@@ -77,4 +78,29 @@ test('lintRecipe: avisos útiles', () => {
 	assert.ok(issues.some((i) => /«40 minutos» no está en negrita/.test(i)));
 	assert.ok(issues.some((i) => /N\/A/.test(i)));
 	assert.deepStrictEqual(lintRecipe('# Lo que sea', { tags: ['referencia'] }), [], 'las notas de referencia se ignoran');
+});
+
+test('inglés: tiempos, notación Thermomix con «speed» y receta de ejemplo', () => {
+	setLanguage('en');
+	try {
+		assert.deepStrictEqual(span('1 hour and 30 minutes'), [5400, 5400]);
+		assert.deepStrictEqual(span('2 hrs'), [7200, 7200]);
+		assert.deepStrictEqual(span('45 mins'), [2700, 2700]);
+		assert.deepStrictEqual(span('30 seconds'), [30, 30]);
+		for (const s of ['2 small onions', '1 handful of herbs', '3 servings', '500 ml stock']) assert.strictEqual(parseDuration(s), null, s);
+		assert.deepStrictEqual(findTimers('Cook (10 min / 100 ºC / speed 1).').map((t) => t.min), [600]);
+		assert.strictEqual(formatShort(90), '1 min 30 s');
+
+		const md = fs.readFileSync(path.join(__dirname, '..', 'docs', 'example-recipe.md'), 'utf8');
+		const r = parseRecipe(md);
+		assert.deepStrictEqual(r.ingredients.map((g) => [g.title, g.items.length]), [['Soup', 6], ['To serve', 2]]);
+		assert.deepStrictEqual(r.steps.map((s) => s.timers.map((t) => t.text)), [[], ['5 min'], ['25 min'], ['1 min'], ['2-3 min']]);
+		assert.deepStrictEqual(lintRecipe(md, { tags: ['recipe/soup', 'thermomix'], servings: 4 }), []);
+
+		const issues = lintRecipe('---\ntags:\n  - recipe/dessert\n---\n\n# Ingredients\n- 1 egg\n\n# Method\n- Bake for 40 minutes.\n', { tags: ['recipe/dessert'] });
+		assert.ok(issues.some((i) => /servings/.test(i)));
+		assert.ok(issues.some((i) => /“40 minutes” isn't in bold/.test(i)));
+	} finally {
+		setLanguage('es');
+	}
 });

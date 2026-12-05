@@ -2,11 +2,11 @@
 
 *Tu ayudante de cocina en Obsidian.* · [Read in English](README.md)
 
-**[Prueba la demo →](https://jeronimon-dev.github.io/sous-chef/)**
+**[Prueba la demo →](https://jeronimon-dev.github.io/sous-chef/)** No es un vídeo ni una maqueta: es el código real del plugin funcionando en tu navegador.
 
 Plugin de Obsidian para cocinar con el móvil o la tableta en la encimera: muestra la receta **paso a paso en tarjetas grandes**, lanza **temporizadores** desde los pasos y **mantiene la pantalla encendida** mientras cocinas.
 
-Funciona en iPhone, iPad, Android y escritorio.
+Funciona en iPhone, iPad, Android y escritorio. Habla el idioma de Obsidian: español si lo tienes en español, inglés en cualquier otro caso. Las recetas se pueden escribir en cualquiera de los dos.
 
 ## Qué hace
 
@@ -117,7 +117,7 @@ Comprueba, en las notas de la carpeta `Recetas` y en las que tienen un tag `rece
 - la notación Thermomix (que tenga tiempo, velocidad y temperatura, y `N/A` en vez de `0 ºC`);
 - las líneas en blanco alrededor de los encabezados.
 
-Ignora las notas con el tag `referencia` y las que tienen *borrador* o *pasar a limpio* en el nombre.
+Ignora las notas con el tag `referencia` (o `reference`) y las que tienen *borrador*, *pasar a limpio* o *draft* en el nombre.
 
 ## Limitaciones conocidas
 
