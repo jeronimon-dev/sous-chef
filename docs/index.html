@@ -144,6 +144,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-betw
 .sous-chef .mc-counter {
 	color: var(--text-muted);
 	font-size: 0.85em;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 .sous-chef .mc-icon-btn {
 	width: 40px;
@@ -299,6 +302,36 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-betw
 	border-radius: 8px;
 	background: rgba(var(--color-orange-rgb), 0.15);
 	margin-bottom: 1em;
+}
+
+/* Elegir preparación */
+.sous-chef .mc-variants {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin-top: 0.8em;
+}
+.sous-chef .mc-variant {
+	height: auto;
+	min-height: 64px;
+	padding: 14px 18px;
+	font-size: 0.85em;
+	font-weight: 600;
+	line-height: 1.3;
+	text-align: left;
+	justify-content: flex-start;
+	white-space: normal;
+	border-radius: 14px;
+	border: 2px solid var(--background-modifier-border);
+}
+.sous-chef .mc-variant.is-selected {
+	border-color: var(--interactive-accent);
+}
+.sous-chef .mc-choose-other {
+	font-size: 0.7em;
+	height: auto;
+	padding: 12px 18px;
+	margin-top: 1em;
 }
 
 /* Ingredientes */
@@ -731,6 +764,11 @@ const STRINGS = {
 		counterStep: (n, m) => `Paso ${n} de ${m}`,
 		counterInvalid: 'No se puede cocinar todavía',
 		counterEnd: 'Fin',
+		counterChoose: (n) => `${n} preparaciones`,
+		chooseTitle: '¿Qué preparación vas a cocinar?', chooseOther: 'Elegir otra preparación',
+		variantNoIngredients: (v) => `«# ${v}» no tiene ingredientes: falta «# Ingredientes» (comunes) o una sección de ingredientes con el mismo nombre.`,
+		orphanSection: (h) => `«# ${h}» no coincide con el nombre de ninguna preparación, así que se muestra en todas.`,
+		inVariant: (v, issue) => `${v} · ${issue}`,
 		screenOff: 'Pantalla: puede apagarse', screenOn: 'Pantalla: siempre encendida',
 		start: 'Empezar ›', next: 'Siguiente ›', prev: '‹ Anterior',
 		nextStep: (n) => `Siguiente · paso ${n}`, firstStep: 'Primer paso: ', lastStep: 'Último paso',
@@ -784,6 +822,11 @@ const STRINGS = {
 		counterStep: (n, m) => `Step ${n} of ${m}`,
 		counterInvalid: 'Not ready to cook yet',
 		counterEnd: 'Done',
+		counterChoose: (n) => `${n} versions`,
+		chooseTitle: 'Which version are you cooking?', chooseOther: 'Choose another version',
+		variantNoIngredients: (v) => `“# ${v}” has no ingredients: add “# Ingredients” (shared) or an ingredients section with the same name.`,
+		orphanSection: (h) => `“# ${h}” doesn't match the name of any set of instructions, so it's shown in all of them.`,
+		inVariant: (v, issue) => `${v} · ${issue}`,
 		screenOff: 'Screen: may turn off', screenOn: 'Screen: always on',
 		start: 'Start ›', next: 'Next ›', prev: '‹ Back',
 		nextStep: (n) => `Next · step ${n}`, firstStep: 'First step: ', lastStep: 'Last step',
@@ -832,11 +875,11 @@ function setLanguage(lang) {
 	S = STRINGS[LANG];
 }
 
-/** Secciones que faltan para que una nota se pueda cocinar (vacío = todo bien). */
-function missingSections(recipe) {
+/** Secciones que faltan para que una variante se pueda cocinar (vacío = todo bien). */
+function missingSections(variant) {
 	const missing = [];
-	if (!recipe.found.has('ingredients') || !recipe.ingredients.length) missing.push(S.secIngredients);
-	if (!recipe.found.has('steps') || !recipe.steps.length) missing.push(S.secSteps);
+	if (!variant.ingredients.length) missing.push(S.secIngredients);
+	if (!variant.steps.length) missing.push(S.secSteps);
 	return missing;
 }
 
@@ -913,23 +956,41 @@ function stripFrontmatter(md) {
 	return m ? md.slice(m[0].length) : md;
 }
 
-/** Divide el cuerpo en secciones de nivel 1 (# Ingredientes, # Preparación, # Notas). */
+/**
+ * «Preparación en Thermomix» → { kind: 'steps', name: 'Thermomix', key: 'thermomix' }. La clave identifica la variante y es '' si
+ * el título no lleva nada más. Se quitan los nexos para que «Ingredientes para Thermomix» sea la misma variante.
+ */
+function parseSectionTitle(title) {
+	const m = title.normalize('NFC').match(/^(\p{L}+)(.*)$/u);
+	const kind = m && SECTION_ALIASES[normalize(m[1])];
+	if (!kind) return null;
+	const name = m[2]
+		.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+		.replace(/^(?:(?:en|con|para|del?|el|la|los|las|in|with|for|the)\s+)+/i, '')
+		.replace(/\s+/g, ' ');
+	return { kind, name: name.charAt(0).toUpperCase() + name.slice(1), key: normalize(name) };
+}
+
+/** Divide el cuerpo en secciones de nivel 1 (# Ingredientes, # Preparación, # Preparación 2, # Notas…). */
 function splitSections(body) {
-	const sections = { ingredients: [], steps: [], notes: [] };
-	const found = new Set();
+	const sections = [];
 	let current = null;
 	let inFence = false;
 	for (const line of body.split(/\r?\n/)) {
 		if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
 		const h = !inFence && line.match(HEADING_RE);
 		if (h && h[1].length === 1) {
-			current = SECTION_ALIASES[normalize(h[2])] || null;
-			if (current) found.add(current);
+			const id = parseSectionTitle(h[2]);
+			current = id && sections.find((s) => s.kind === id.kind && s.key === id.key);
+			if (id && !current) {
+				current = Object.assign(id, { title: h[2], lines: [] });
+				sections.push(current);
+			}
 			continue;
 		}
-		if (current) sections[current].push(line);
+		if (current) current.lines.push(line);
 	}
-	return { sections, found };
+	return sections;
 }
 
 function parseIngredients(lines) {
@@ -989,13 +1050,44 @@ function parseSteps(lines) {
 	return steps.map((s, i) => Object.assign(s, { n: i + 1, timers: findTimers(s.text) }));
 }
 
+/**
+ * Cada sección de preparación es una variante, con sus pasos, ingredientes y notas.
+ * Los ingredientes y notas sin nombre (o con uno que no es de ninguna preparación) son comunes a todas;
+ * los que llevan el nombre de una preparación se añaden a los comunes solo en ella.
+ * Si hay una sola preparación, sin nombre, y varias listas de ingredientes con nombre, cada lista es una
+ * variante con los mismos pasos (ej. tres marinadas que se preparan igual).
+ */
 function parseRecipe(md) {
-	const { sections, found } = splitSections(stripFrontmatter(md));
+	const sections = splitSections(stripFrontmatter(md));
+	let all = sections.filter((s) => s.kind === 'steps')
+		.map(({ key, title, lines }) => ({ key, title, steps: parseSteps(lines) }));
+	const lists = sections.filter((s) => s.kind === 'ingredients' && s.key);
+	const sharedSteps = all.length === 1 && all[0].key === '' && all[0].steps.length > 0 && lists.length > 1;
+	if (sharedSteps) all = lists.map(({ key, name }) => ({ key, title: name, steps: all[0].steps }));
+	const isOwn = (s) => s.key !== '' && all.some((v) => v.key === s.key);
+	const ofKind = (kind, key) => {
+		const list = sections.filter((s) => s.kind === kind);
+		return [...list.filter((s) => !isOwn(s)), ...list.filter((s) => isOwn(s) && s.key === key)];
+	};
+	const usable = all.filter((v) => v.steps.length);
+	const variants = usable.length ? usable : [all[0] || { key: '', title: '', steps: [] }];
+	for (const v of variants) {
+		v.ingredients = ofKind('ingredients', v.key).flatMap((s) => {
+			const groups = parseIngredients(s.lines);
+			if (s.key && groups.length && !groups[0].title) groups[0].title = s.title;
+			return groups.map((g) => Object.assign(g, { variant: isOwn(s) ? s.key : '' }));
+		});
+		v.notes = ofKind('notes', v.key).map((s) => {
+			const text = s.lines.join('\n').trim();
+			return text && s.key && !isOwn(s) ? `## ${s.title}\n${text}` : text;
+		}).filter(Boolean).join('\n\n');
+	}
+	const { ingredients, steps, notes } = variants[0];
 	return {
-		ingredients: parseIngredients(sections.ingredients),
-		steps: parseSteps(sections.steps),
-		notes: sections.notes.join('\n').trim(),
-		found,
+		ingredients, steps, notes, variants, sharedSteps,
+		empty: all.filter((v) => !v.steps.length).map((v) => v.title),
+		orphans: sections.filter((s) => s.kind !== 'steps' && s.key && all.length && !isOwn(s)).map((s) => s.title),
+		found: new Set(sections.map((s) => s.kind)),
 	};
 }
 
@@ -1029,11 +1121,13 @@ function lintRecipe(md, fm) {
 	if (servings == null || String(servings).trim() === '') issues.push(S.noServings);
 
 	const body = stripFrontmatter(md);
-	const { sections, found } = splitSections(body);
+	const { variants, sharedSteps, empty, orphans, found } = parseRecipe(md);
 	if (!found.has('ingredients')) issues.push(S.missingSection(S.secIngredients));
-	else if (!parseIngredients(sections.ingredients).length) issues.push(S.emptySection(S.secIngredients));
+	else if (variants.every((v) => !v.ingredients.length)) issues.push(S.emptySection(S.secIngredients));
+	else variants.filter((v) => !v.ingredients.length).forEach((v) => issues.push(S.variantNoIngredients(v.title)));
 	if (!found.has('steps')) issues.push(S.missingSection(S.secSteps));
-	else if (!parseSteps(sections.steps).length) issues.push(S.emptySection(S.secSteps));
+	empty.forEach((title) => issues.push(S.emptySection(title)));
+	orphans.forEach((title) => issues.push(S.orphanSection(title)));
 
 	// Saltos de línea alrededor de los headings
 	const lines = body.split(/\r?\n/);
@@ -1046,17 +1140,19 @@ function lintRecipe(md, fm) {
 	});
 
 	// Pasos
-	const steps = parseSteps(sections.steps);
-	steps.forEach((s) => {
-		const tm = s.text.match(new RegExp(TM_RE_SOURCE, 'gi')) || [];
-		for (const t of tm) {
-			if (/\b0\s*[º°]\s*C/i.test(t)) issues.push(S.zeroDegrees(s.n, t));
-			if (t.split('/').length < 3) issues.push(S.tmIncomplete(s.n, t));
-		}
-		const clean = s.text.replace(/\*\*[^*]+?\*\*/g, '').replace(new RegExp(TM_RE_SOURCE, 'gi'), '');
-		const loose = clean.match(LOOSE_TIME_RE);
-		if (loose) issues.push(S.looseTime(s.n, loose[0].trim()));
-	});
+	for (const v of sharedSteps ? variants.slice(0, 1) : variants) {
+		const report = (issue) => issues.push(variants.length > 1 && !sharedSteps ? S.inVariant(v.title, issue) : issue);
+		v.steps.forEach((s) => {
+			const tm = s.text.match(new RegExp(TM_RE_SOURCE, 'gi')) || [];
+			for (const t of tm) {
+				if (/\b0\s*[º°]\s*C/i.test(t)) report(S.zeroDegrees(s.n, t));
+				if (t.split('/').length < 3) report(S.tmIncomplete(s.n, t));
+			}
+			const clean = s.text.replace(/\*\*[^*]+?\*\*/g, '').replace(new RegExp(TM_RE_SOURCE, 'gi'), '');
+			const loose = clean.match(LOOSE_TIME_RE);
+			if (loose) report(S.looseTime(s.n, loose[0].trim()));
+		});
+	}
 	return issues;
 }
 
@@ -1441,20 +1537,27 @@ class CookingView extends ItemView {
 		const recipe = parseRecipe(md);
 		const fm = (this.app.metadataCache.getFileCache(file) || {}).frontmatter || {};
 		this.recipe = recipe;
-		this.cards = [];
-		const missing = missingSections(recipe);
-		if (missing.length) {
-			this.cards.push({ kind: 'invalid', missing });
-			this.index = 0;
-			if (this.cardEl) this.render();
-			return;
+		const chosen = this.plugin.variants[this.filePath];
+		this.variant = recipe.variants.find((v) => v.key === chosen) || recipe.variants[0];
+		this.cards = recipe.variants.length > 1 ? [{ kind: 'choose' }] : [];
+		const missing = missingSections(this.variant);
+		if (missing.length) this.cards.push({ kind: 'invalid', missing });
+		else {
+			this.cards.push({ kind: 'ingredients', fm });
+			this.variant.steps.forEach((s) => this.cards.push({ kind: 'step', step: s }));
+			this.cards.push({ kind: 'end' });
 		}
-		this.cards.push({ kind: 'ingredients', fm });
-		recipe.steps.forEach((s) => this.cards.push({ kind: 'step', step: s }));
-		this.cards.push({ kind: 'end' });
 		const saved = this.plugin.positions[this.filePath];
 		this.index = Math.min(saved || 0, this.cards.length - 1);
 		if (this.cardEl) this.render();
+	}
+
+	/** Elige una preparación y pasa a sus ingredientes. */
+	async choose(variant) {
+		this.plugin.variants[this.filePath] = variant.key;
+		this.plugin.positions[this.filePath] = 1;
+		await this.loadRecipe();
+		this.cardEl.scrollTop = 0;
 	}
 
 	go(delta) {
@@ -1468,14 +1571,16 @@ class CookingView extends ItemView {
 
 	renderHeader() {
 		this.titleEl.setText(this.title);
-		const steps = this.recipe ? this.recipe.steps.length : 0;
+		const steps = this.variant ? this.variant.steps.length : 0;
 		const card = this.cards[this.index];
 		let counter = '';
 		if (!card) counter = '';
+		else if (card.kind === 'choose') counter = S.counterChoose(this.recipe.variants.length);
 		else if (card.kind === 'ingredients') counter = S.counterIngredients;
 		else if (card.kind === 'step') counter = S.counterStep(card.step.n, steps);
 		else if (card.kind === 'invalid') counter = S.counterInvalid;
 		else counter = S.counterEnd;
+		if (card && card.kind !== 'choose' && this.recipe.variants.length > 1) counter += ` · ${this.variant.title}`;
 		this.counterEl.setText(counter);
 		const pct = this.cards.length > 1 ? (this.index / (this.cards.length - 1)) * 100 : 100;
 		setCssVar(this.progressEl, '--sc-progress', `${pct}%`);
@@ -1506,7 +1611,8 @@ class CookingView extends ItemView {
 		this.nextBtn.setText(card && card.kind === 'ingredients' ? S.start : S.next);
 		if (!card) return;
 
-		if (card.kind === 'invalid') this.renderInvalid(el, card);
+		if (card.kind === 'choose') this.renderChoose(el);
+		else if (card.kind === 'invalid') this.renderInvalid(el, card);
 		else if (card.kind === 'ingredients') this.renderIngredients(el, card);
 		else if (card.kind === 'step') this.renderStep(el, card.step);
 		else this.renderEnd(el);
@@ -1537,6 +1643,17 @@ class CookingView extends ItemView {
 		window.requestAnimationFrame(() => this.fitToScreen());
 	}
 
+	renderChoose(el) {
+		el.createEl('h2', { cls: 'mc-card-title', text: S.chooseTitle });
+		const list = el.createDiv('mc-variants');
+		for (const v of this.recipe.variants) {
+			const btn = list.createEl('button', { cls: 'mc-variant', text: v.title });
+			btn.toggleClass('is-selected', v === this.variant);
+			btn.setAttr('aria-pressed', String(v === this.variant));
+			btn.onclick = () => this.choose(v);
+		}
+	}
+
 	renderInvalid(el, card) {
 		el.createEl('h2', { cls: 'mc-card-title', text: S.invalidTitle });
 		const list = card.missing.map((m) => `“# ${m}”`).join(S.and);
@@ -1555,11 +1672,11 @@ class CookingView extends ItemView {
 		}
 		el.createDiv({ cls: 'mc-hint', text: S.tapHint });
 		const checked = this.plugin.checked[this.filePath] || (this.plugin.checked[this.filePath] = new Set());
-		this.recipe.ingredients.forEach((g, gi) => {
+		this.variant.ingredients.forEach((g, gi) => {
 			if (g.title) el.createEl('h3', { cls: 'mc-group', text: g.title });
 			const list = el.createDiv('mc-ingredients');
 			g.items.forEach((item, ii) => {
-				const id = `${gi}:${ii}`;
+				const id = `${g.variant}:${gi}:${ii}`; // los comunes siguen marcados al cambiar de variante
 				const row = list.createDiv('mc-ingredient');
 				row.toggleClass('is-checked', checked.has(id));
 				const box = row.createDiv('mc-check');
@@ -1581,7 +1698,7 @@ class CookingView extends ItemView {
 		if (step.timers.length) {
 			const box = el.createDiv('mc-step-timers');
 			for (const t of step.timers) {
-				const key = `${this.filePath}#${step.n}#${t.key}`;
+				const key = `${this.filePath}#${this.variant.key}#${step.n}#${t.key}`;
 				const btn = box.createEl('button', { cls: 'mc-start-timer' });
 				btn.dataset.key = key;
 				btn.dataset.text = t.min === t.max ? formatShort(t.min) : `${formatShort(t.min)} ${S.upTo(formatShort(t.max))}`;
@@ -1590,7 +1707,7 @@ class CookingView extends ItemView {
 					if (running) return;
 					this.plugin.timers.start({
 						key,
-						label: S.stepLabel(step.n, t.text),
+						label: S.stepLabel(step.n, t.text) + (this.recipe.variants.length > 1 ? ` · ${this.variant.title}` : ''),
 						recipe: this.title,
 						seconds: t.min,
 						extra: t.max - t.min,
@@ -1602,9 +1719,13 @@ class CookingView extends ItemView {
 
 	renderEnd(el) {
 		el.createEl('h2', { cls: 'mc-card-title', text: S.done });
-		if (this.recipe.notes) {
+		if (this.variant.notes) {
 			el.createEl('h3', { cls: 'mc-group', text: S.notes });
-			this.md(this.recipe.notes, el.createDiv('mc-notes'));
+			this.md(this.variant.notes, el.createDiv('mc-notes'));
+		}
+		if (this.recipe.variants.length > 1) {
+			const btn = el.createEl('button', { cls: 'mc-choose-other', text: S.chooseOther });
+			btn.onclick = () => this.go(-this.index);
 		}
 	}
 
@@ -1706,6 +1827,7 @@ class ModoCocinaPlugin extends Plugin {
 		this.registerDomEvent(document, 'visibilitychange', () => this.awake.onVisibilityChange());
 		this.timers = new TimerManager();
 		this.positions = {}; // ruta → tarjeta actual (durante la sesión)
+		this.variants = {}; // ruta → preparación elegida (durante la sesión)
 		this.checked = {}; // ruta → ingredientes marcados (durante la sesión)
 
 		this.registerView(VIEW_TYPE, (leaf) => new CookingView(leaf, this));
@@ -1851,7 +1973,7 @@ const leafHost = document.getElementById('leaf');
 let view = null;
 async function start() {
   if (view) { await view.onClose(); leafHost.empty(); }
-  plugin.positions = {}; plugin.checked = {};
+  plugin.positions = {}; plugin.checked = {}; plugin.variants = {};
   view = plugin.factory({ detach: start, updateHeader() {} });
   view.fitToScreen = () => {};
   leafHost.appendChild(view.containerEl);

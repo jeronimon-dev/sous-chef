@@ -104,3 +104,73 @@ test('inglés: tiempos, notación Thermomix con «speed» y receta de ejemplo', 
 		setLanguage('es');
 	}
 });
+
+const VARIANTS = `# Ingredientes
+- 1 cebolla
+
+# Ingredientes para Thermomix
+- 500 ml. de caldo
+
+# Ingredientes en olla
+## Caldo
+- 700 ml. de caldo
+
+# Preparación en olla
+- Cocer **25 min.**
+
+# Preparación (THERMOMIX)
+- Trocear.
+- Cocinar (25 min. / vel. 1 / 100 ºC).
+
+# Notas
+- Congela bien.
+
+# Notas Thermomix
+- Usar el cestillo.
+`;
+const summary = (md) => parseRecipe(md).variants.map((v) => [v.title, v.steps.length, v.ingredients.flatMap((g) => g.items)]);
+
+test('variantes: cada preparación con sus pasos, ingredientes comunes + propios y notas', () => {
+	assert.deepStrictEqual(summary(VARIANTS), [
+		['Preparación en olla', 1, ['1 cebolla', '700 ml. de caldo']],
+		['Preparación (THERMOMIX)', 2, ['1 cebolla', '500 ml. de caldo']],
+	]);
+	const [pot, tm] = parseRecipe(VARIANTS).variants;
+	assert.deepStrictEqual(pot.ingredients.map((g) => g.title), ['', 'Caldo']);
+	assert.deepStrictEqual(tm.ingredients.map((g) => g.title), ['', 'Ingredientes para Thermomix']);
+	assert.strictEqual(pot.notes, '- Congela bien.');
+	assert.match(tm.notes, /Congela bien[\s\S]*cestillo/);
+});
+
+test('variantes: numeradas, plato A/B, y una sin nombre junto a otra con nombre', () => {
+	const two = (a, b) => summary(`# Ingredientes\n- 1 huevo\n\n# ${a}\n- Uno.\n\n# ${b}\n- Dos.\n`).map((v) => v[0]);
+	for (const [a, b] of [['Preparación 1', 'Preparación 2'], ['Preparación plato A', 'Preparación plato B'],
+		['Preparación', 'Preparación en Thermomix'], ['Method', 'Method for the oven']]) {
+		assert.deepStrictEqual(two(a, b), [a, b]);
+	}
+	assert.deepStrictEqual(two('Preparación A', 'Preparación\u0301n rara'), ['Preparación A'], 'otro título no es una preparación');
+	assert.deepStrictEqual(two('Preparación', 'Preparación:'), ['Preparación'], 'el mismo título repetido se une');
+});
+
+test('variantes: revisión de formato', () => {
+	const fm = { tags: ['receta/sopa'], comensales: 2 };
+	const head = '---\ntags:\n  - receta/sopa\n---\n\n';
+	assert.deepStrictEqual(lintRecipe(head + VARIANTS, fm), []);
+	const issues = lintRecipe(head + '# Ingredientes A\n- 1 huevo\n\n# Ingredientes horno\n- \n\n# Preparación A\n- Batir.\n\n# Preparación B\n- Hornear 40 minutos.\n\n# Preparación C\n- \n', fm);
+	assert.strictEqual(issues.length, 4);
+	assert.match(issues[0], /«# Preparación B» no tiene ingredientes/);
+	assert.match(issues[1], /«# Preparación C» está vacía/);
+	assert.match(issues[2], /«# Ingredientes horno» no coincide/);
+	assert.match(issues[3], /^Preparación B · Paso 1: «40 minutos»/);
+});
+
+test('variantes: varias listas de ingredientes con una sola preparación', () => {
+	const md = '# Ingredientes\n- 1 ajo\n\n# Ingredientes de soja y miel\n- 10 g. de miel\n\n# Ingredientes Mostaza\n- 20 g. de mostaza\n\n# Preparación\n- Mezclar.\n- Marinar 30 minutos.\n';
+	assert.deepStrictEqual(summary(md), [
+		['Soja y miel', 2, ['1 ajo', '10 g. de miel']],
+		['Mostaza', 2, ['1 ajo', '20 g. de mostaza']],
+	]);
+	assert.strictEqual(lintRecipe(md, null).filter((i) => /30 minutos/.test(i)).length, 1, 'los pasos comunes se revisan una vez');
+	const one = '# Ingredientes\n- 1 ajo\n\n# Ingredientes extra\n- 1 limón\n\n# Preparación\n- Mezclar.\n';
+	assert.deepStrictEqual(summary(one), [['Preparación', 1, ['1 ajo', '1 limón']]], 'con una sola lista con nombre no hay nada que elegir');
+});

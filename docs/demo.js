@@ -84,7 +84,7 @@ const leafHost = document.getElementById('leaf');
 let view = null;
 async function start() {
   if (view) { await view.onClose(); leafHost.empty(); }
-  plugin.positions = {}; plugin.checked = {};
+  plugin.positions = {}; plugin.checked = {}; plugin.variants = {};
   view = plugin.factory({ detach: start, updateHeader() {} });
   view.fitToScreen = () => {};
   leafHost.appendChild(view.containerEl);

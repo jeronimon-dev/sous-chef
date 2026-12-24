@@ -44,6 +44,38 @@ También se reconocen los encabezados en inglés (`# Ingredients`, `# Instructio
 
 Opcionalmente, en las propiedades (frontmatter) se puede indicar `comensales`, que se muestra en la tarjeta de ingredientes, y un tag `receta/<tipo>`.
 
+### Varias preparaciones en una misma receta
+
+Si la nota tiene más de una sección de preparación, el modo cocina empieza preguntando cuál quieres. Ponles un nombre después de la palabra *Preparación*: `# Preparación 1` y `# Preparación 2`, `# Preparación plato A` y `# Preparación plato B`, `# Preparación en horno` y `# Preparación en Thermomix`…
+
+```markdown
+# Ingredientes
+- 800 g. de calabaza
+- 1 cebolla
+
+# Ingredientes en olla
+- 700 ml. de caldo
+
+# Ingredientes en Thermomix
+- 500 ml. de caldo
+
+# Preparación en olla
+- Cocer todo a fuego medio **25 min.**
+
+# Preparación en Thermomix
+- Cocinar todo (25 min. / vel. 1 / 100 ºC).
+
+# Notas
+- Se congela bien.
+```
+
+- **`# Ingredientes`** son los comunes: salen en todas las preparaciones.
+- **`# Ingredientes <nombre>`** se **añaden** a los comunes solo en la preparación con ese nombre. Si un ingrediente cambia de cantidad, sácalo de los comunes y ponlo en cada variante. Si no comparten nada, no hace falta la sección común.
+- **`# Notas <nombre>`** funciona igual.
+- Si solo cambian los ingredientes (tres marinadas que se preparan igual), pon varias secciones `# Ingredientes <nombre>` y **una sola `# Preparación`**: se elige entre las listas y los pasos son los mismos.
+- El nombre tiene que coincidir, pero dan igual las mayúsculas, las tildes y los nexos (*en, con, para, de…*).
+- Para las **partes de una misma preparación** (masa, relleno…), usa subtítulos `##` dentro de `# Preparación`: cada `# Preparación …` es una alternativa.
+
 ### Dónde guardar las recetas
 
 En una carpeta llamada **`Recetas`** o **`Recipes`** en la raíz de la bóveda (puede tener subcarpetas). El modo cocina funciona con cualquier nota esté donde esté, pero la revisión de todas las recetas solo mira dentro de esas carpetas, y *Nueva receta* las crea ahí.
@@ -119,6 +151,7 @@ Comprueba las notas de las carpetas `Recetas` y `Recipes` (con sus subcarpetas; 
 - el tag de tipo y los comensales;
 - los tiempos sin marcar (que se quedarían sin temporizador);
 - la notación Thermomix (que tenga tiempo, velocidad y temperatura, y `N/A` en vez de `0 ºC`);
+- que cada preparación tenga ingredientes y que los nombres de las variantes coincidan;
 - las líneas en blanco alrededor de los encabezados.
 
 Ignora las notas con el tag `referencia` (o `reference`) y las que tienen *borrador*, *pasar a limpio* o *draft* en el nombre.

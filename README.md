@@ -44,6 +44,38 @@ If a required section is missing, the cooking view doesn't start and explains wh
 
 Optionally, the note's properties can include `servings` (or `comensales`), shown on the ingredients card, and a `recipe/<type>` (or `receta/<type>`) tag.
 
+### Several versions in one recipe
+
+If the note has more than one instructions section, the cooking view starts by asking which one you want. Name them after the section word: `# Instructions 1` and `# Instructions 2`, `# Instructions for dish A` and `# Instructions for dish B`, `# Instructions in the oven` and `# Instructions with Thermomix`…
+
+```markdown
+# Ingredients
+- 800 g pumpkin
+- 1 onion
+
+# Ingredients for the pot
+- 700 ml stock
+
+# Ingredients for Thermomix
+- 500 ml stock
+
+# Instructions for the pot
+- Simmer everything for **25 min**
+
+# Instructions for Thermomix
+- Cook everything (25 min / speed 1 / 100 ºC).
+
+# Notes
+- It freezes well.
+```
+
+- **`# Ingredients`** are shared: they appear in every version.
+- **`# Ingredients <name>`** are **added** to the shared ones, only in the version with that name. If an amount changes, take that ingredient out of the shared list and put it in each version. If nothing is shared, you don't need the shared section.
+- **`# Notes <name>`** works the same way.
+- If only the ingredients change (three marinades made the same way), write several `# Ingredients <name>` sections and **a single `# Instructions`**: you choose between the lists and the steps are the same.
+- Names must match, ignoring case, accents and linking words (*in, with, for, the*).
+- For **parts of the same version** (dough, filling…), use `##` subheadings inside `# Instructions`: each `# Instructions …` is an alternative.
+
 ### Where to keep your recipes
 
 Keep them in a folder named **`Recipes`** or **`Recetas`** at the root of the vault (subfolders are fine). The cooking view works with any note wherever it is, but the format check for all recipes only looks inside those folders, and *New recipe* creates notes there.
