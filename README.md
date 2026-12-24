@@ -21,6 +21,10 @@ Works on iPhone, iPad, Android and desktop.
 - **Recipe notes** on the last card.
 - **Format check**: a command lists the recipes that don't follow the format, and why.
 
+## Do you cook with it?
+
+I'd love to hear how it goes. If you like Sous Chef, [leave a star on GitHub](https://github.com/jeronimon-dev/sous-chef). If something doesn't work or you're missing something, [tell me in an issue](https://github.com/jeronimon-dev/sous-chef/issues/new): in English or Spanish, short is fine.
+
 ## Recipe format
 
 A recipe is a normal Markdown note with, **at least**, these two sections, each with a list:

@@ -19,6 +19,10 @@ Funciona en iPhone, iPad, Android y escritorio. Habla el idioma de Obsidian: esp
 - **Notas** de la receta al final.
 - **Revisión de formato**: un comando lista las recetas que no cumplen el formato y por qué.
 
+## ¿Cocinas con él?
+
+Me encantará saber qué tal. Si te gusta Sous Chef, [deja una estrella en GitHub](https://github.com/jeronimon-dev/sous-chef). Si algo no funciona o echas algo en falta, [cuéntamelo en un issue](https://github.com/jeronimon-dev/sous-chef/issues/new): en español o en inglés, y vale con un par de líneas.
+
 ## Formato de una receta
 
 Una receta es una nota normal de Markdown con, **como mínimo**, estas dos secciones, cada una con una lista:
