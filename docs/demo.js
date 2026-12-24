@@ -20,7 +20,7 @@ P.removeClass = function (c) { this.classList.remove(c); };
 P.toggleClass = function (c, v) { this.classList.toggle(c, !!v); };
 P.setText = function (t) { this.textContent = t; };
 P.setAttr = function (k, v) { this.setAttribute(k, v); };
-const ICONS = { x: '<path d="M18 6 6 18M6 6l12 12"/>', check: '<path d="M20 6 9 17l-5-5"/>', moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>', 'arrow-down': '<path d="M12 5v14M19 12l-7 7-7-7"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/>' };
+const ICONS = { list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', check: '<path d="M20 6 9 17l-5-5"/>', moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>', 'arrow-down': '<path d="M12 5v14M19 12l-7 7-7-7"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/>' };
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const inline = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 function renderMd(md, el) {
@@ -84,7 +84,7 @@ const leafHost = document.getElementById('leaf');
 let view = null;
 async function start() {
   if (view) { await view.onClose(); leafHost.empty(); }
-  plugin.positions = {}; plugin.checked = {}; plugin.variants = {};
+  plugin.positions = {}; plugin.checked = {}; plugin.variants = {}; plugin.recipes = {};
   view = plugin.factory({ detach: start, updateHeader() {} });
   view.fitToScreen = () => {};
   leafHost.appendChild(view.containerEl);

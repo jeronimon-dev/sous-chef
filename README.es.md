@@ -15,6 +15,7 @@ Funciona en iPhone, iPad, Android y escritorio. Habla el idioma de Obsidian: esp
 - **Navegación** con los botones *Anterior / Siguiente*, deslizando el dedo o con las flechas del teclado.
 - **Temporizadores** con cuenta atrás: varios a la vez, siempre visibles en la parte de arriba aunque cambies de paso. Se pueden pausar, sumar un minuto o cancelar. Al terminar suenan y parpadean hasta que los paras.
 - **Pantalla siempre encendida** mientras el modo cocina está abierto (el icono ☀️ de la esquina lo indica).
+- **Varias recetas en una nota** (salsas, guarniciones…) y **varias formas de hacer la misma** (olla, Thermomix…): el modo cocina te deja elegir.
 - **Notas** de la receta al final.
 - **Revisión de formato**: un comando lista las recetas que no cumplen el formato y por qué.
 
@@ -44,9 +45,9 @@ También se reconocen los encabezados en inglés (`# Ingredients`, `# Instructio
 
 Opcionalmente, en las propiedades (frontmatter) se puede indicar `comensales`, que se muestra en la tarjeta de ingredientes, y un tag `receta/<tipo>`.
 
-### Varias preparaciones en una misma receta
+### Varias preparaciones de una misma receta
 
-Si la nota tiene más de una sección de preparación, el modo cocina empieza preguntando cuál quieres. Ponles un nombre después de la palabra *Preparación*: `# Preparación 1` y `# Preparación 2`, `# Preparación plato A` y `# Preparación plato B`, `# Preparación en horno` y `# Preparación en Thermomix`…
+Si la receta tiene más de una sección de preparación, el modo cocina empieza preguntando cuál quieres. Ponles un nombre después de la palabra *Preparación*: `# Preparación 1` y `# Preparación 2`, `# Preparación plato A` y `# Preparación plato B`, `# Preparación en horno` y `# Preparación en Thermomix`…
 
 ```markdown
 # Ingredientes
@@ -75,6 +76,39 @@ Si la nota tiene más de una sección de preparación, el modo cocina empieza pr
 - Si solo cambian los ingredientes (tres marinadas que se preparan igual), pon varias secciones `# Ingredientes <nombre>` y **una sola `# Preparación`**: se elige entre las listas y los pasos son los mismos.
 - El nombre tiene que coincidir, pero dan igual las mayúsculas, las tildes y los nexos (*en, con, para, de…*).
 - Para las **partes de una misma preparación** (masa, relleno…), usa subtítulos `##` dentro de `# Preparación`: cada `# Preparación …` es una alternativa.
+
+### Varias recetas en una nota
+
+Para recetas pequeñas que quieres tener juntas, como unas salsas, pon cada una bajo su título y baja un nivel las secciones:
+
+```markdown
+# Salsa holandesa
+## Ingredientes
+- 3 yemas
+- 200 g. de mantequilla
+
+## Preparación en cazo
+- Montar las **3 yemas** al baño maría y añadir la **mantequilla** fundida.
+
+## Preparación en Thermomix
+- Mezclarlo todo (6 min. / vel. 4 / 70 ºC).
+
+# Salsa rosa
+## Ingredientes
+- 200 g. de mayonesa
+- 40 g. de kétchup
+
+## Preparación
+- Mezclar la **mayonesa** y el **kétchup**.
+
+# Notas
+- Se conservan 2 días en la nevera.
+```
+
+- El modo cocina pregunta primero la receta y después, si tiene varias, la preparación. El botón de lista de la cabecera cambia de receta en cualquier momento: cada una recuerda su paso y sus ingredientes marcados, y los temporizadores de todas siguen a la vista.
+- Es una receta **cualquier título que contenga directamente ingredientes y preparación**, sea cual sea su nivel: también vale `# Salsas` → `## Salsa rosa` → `### Ingredientes`.
+- Los ingredientes y los pasos no se comparten entre recetas. Las notas de cada receta van dentro de ella; un `# Notas` general sale en todas.
+- Las propiedades (`comensales`, tags) son de la nota entera. Si dos recetas necesitan valores distintos, mejor en notas separadas.
 
 ### Dónde guardar las recetas
 

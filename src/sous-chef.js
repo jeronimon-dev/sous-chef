@@ -30,8 +30,8 @@ const STRINGS = {
 		noTypeTag: 'Falta el tag de tipo (receta/principal, receta/postre…).',
 		unknownType: (t) => `Tipo de receta desconocido: «${t}».`,
 		noServings: 'Falta el número de comensales.',
-		missingSection: (n) => `Falta la sección «# ${n}» (obligatoria).`,
-		emptySection: (n) => `La sección «# ${n}» está vacía.`,
+		missingSection: (h) => `Falta la sección «${h}» (obligatoria).`,
+		emptySection: (h) => `La sección «${h}» está vacía.`,
 		blankBefore: (h) => `Falta una línea en blanco antes de «${h}».`,
 		blankAfter: (h) => `Sobra la línea en blanco después de «${h}».`,
 		zeroDegrees: (n, t) => `Paso ${n}: usar «N/A» en vez de «0 ºC» en ${t}.`,
@@ -48,8 +48,10 @@ const STRINGS = {
 		counterEnd: 'Fin',
 		counterChoose: (n) => `${n} preparaciones`,
 		chooseTitle: '¿Qué preparación vas a cocinar?', chooseOther: 'Elegir otra preparación',
-		variantNoIngredients: (v) => `«# ${v}» no tiene ingredientes: falta «# Ingredientes» (comunes) o una sección de ingredientes con el mismo nombre.`,
-		orphanSection: (h) => `«# ${h}» no coincide con el nombre de ninguna preparación, así que se muestra en todas.`,
+		counterRecipes: (n) => `${n} recetas`,
+		chooseRecipeTitle: '¿Qué receta vas a cocinar?', chooseOtherRecipe: 'Elegir otra receta',
+		variantNoIngredients: (v, h) => `«${v}» no tiene ingredientes: falta «${h}» (comunes) o una sección de ingredientes con el mismo nombre.`,
+		orphanSection: (h) => `«${h}» no coincide con el nombre de ninguna preparación, así que se muestra en todas.`,
 		inVariant: (v, issue) => `${v} · ${issue}`,
 		screenOff: 'Pantalla: puede apagarse', screenOn: 'Pantalla: siempre encendida',
 		start: 'Empezar ›', next: 'Siguiente ›', prev: '‹ Anterior',
@@ -88,8 +90,8 @@ const STRINGS = {
 		noTypeTag: 'Missing the type tag (recipe/main, recipe/dessert…).',
 		unknownType: (t) => `Unknown recipe type: “${t}”.`,
 		noServings: 'Missing the number of servings.',
-		missingSection: (n) => `Missing the “# ${n}” section (required).`,
-		emptySection: (n) => `The “# ${n}” section is empty.`,
+		missingSection: (h) => `Missing the “${h}” section (required).`,
+		emptySection: (h) => `The “${h}” section is empty.`,
 		blankBefore: (h) => `Missing a blank line before “${h}”.`,
 		blankAfter: (h) => `Extra blank line after “${h}”.`,
 		zeroDegrees: (n, t) => `Step ${n}: use “N/A” instead of “0 ºC” in ${t}.`,
@@ -106,8 +108,10 @@ const STRINGS = {
 		counterEnd: 'Done',
 		counterChoose: (n) => `${n} versions`,
 		chooseTitle: 'Which version are you cooking?', chooseOther: 'Choose another version',
-		variantNoIngredients: (v) => `“# ${v}” has no ingredients: add “# Ingredients” (shared) or an ingredients section with the same name.`,
-		orphanSection: (h) => `“# ${h}” doesn't match the name of any set of instructions, so it's shown in all of them.`,
+		counterRecipes: (n) => `${n} recipes`,
+		chooseRecipeTitle: 'Which recipe are you cooking?', chooseOtherRecipe: 'Choose another recipe',
+		variantNoIngredients: (v, h) => `“${v}” has no ingredients: add “${h}” (shared) or an ingredients section with the same name.`,
+		orphanSection: (h) => `“${h}” doesn't match the name of any set of instructions, so it's shown in all of them.`,
 		inVariant: (v, issue) => `${v} · ${issue}`,
 		screenOff: 'Screen: may turn off', screenOn: 'Screen: always on',
 		start: 'Start ›', next: 'Next ›', prev: '‹ Back',
@@ -253,19 +257,33 @@ function parseSectionTitle(title) {
 	return { kind, name: name.charAt(0).toUpperCase() + name.slice(1), key: normalize(name) };
 }
 
-/** Divide el cuerpo en secciones de nivel 1 (# Ingredientes, # Preparación, # Preparación 2, # Notas…). */
+/**
+ * Busca las secciones (Ingredientes, Preparación, Notas) a cualquier nivel de título. `path` son los títulos que
+ * la contienen: el último es la receta a la que pertenece. Los títulos más profundos que el de la sección son
+ * parte de su contenido (grupos de ingredientes, de pasos…).
+ */
 function splitSections(body) {
 	const sections = [];
-	let current = null;
+	let path = [];
+	let current = null; // sección abierta
+	let level = 0; // nivel de título de la sección abierta
 	let inFence = false;
 	for (const line of body.split(/\r?\n/)) {
 		if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
 		const h = !inFence && line.match(HEADING_RE);
-		if (h && h[1].length === 1) {
+		if (h && (!current || h[1].length <= level)) {
+			level = h[1].length;
+			path = path.filter((p) => p.level < level);
 			const id = parseSectionTitle(h[2]);
-			current = id && sections.find((s) => s.kind === id.kind && s.key === id.key);
-			if (id && !current) {
-				current = Object.assign(id, { title: h[2], lines: [] });
+			if (!id) {
+				path.push({ level, title: h[2] });
+				current = null;
+				continue;
+			}
+			const parent = path[path.length - 1];
+			current = sections.find((s) => s.kind === id.kind && s.key === id.key && s.path[s.path.length - 1] === parent);
+			if (!current) {
+				current = Object.assign(id, { title: h[2], hashes: h[1], path, lines: [] });
 				sections.push(current);
 			}
 			continue;
@@ -333,42 +351,69 @@ function parseSteps(lines) {
 }
 
 /**
+ * Recetas de una nota: cada título que contiene directamente ingredientes o preparación es una receta.
+ * Las notas que están por encima de varias recetas salen en todas ellas.
+ */
+function parseRecipes(md) {
+	const sections = splitSections(stripFrontmatter(md));
+	const parentOf = (s) => s.path[s.path.length - 1];
+	const parents = [...new Set(sections.filter((s) => s.kind !== 'notes').map(parentOf))];
+	if (!parents.length) parents.push(undefined);
+	const seen = new Map();
+	return parents.map((parent) => {
+		const own = sections.filter((s) => parentOf(s) === parent);
+		const path = own.length ? own[0].path : [];
+		const above = sections.filter((s) => s.kind === 'notes' && parentOf(s) !== parent && (!parentOf(s) || path.includes(parentOf(s))));
+		const title = parent ? parent.title : '';
+		const n = (seen.get(normalize(title)) || 0) + 1;
+		seen.set(normalize(title), n);
+		return Object.assign(buildRecipe(own, above), { title, key: `${normalize(title)}#${n}` });
+	});
+}
+
+/** Primera receta de la nota. */
+function parseRecipe(md) {
+	return parseRecipes(md)[0];
+}
+
+/**
  * Cada sección de preparación es una variante, con sus pasos, ingredientes y notas.
  * Los ingredientes y notas sin nombre (o con uno que no es de ninguna preparación) son comunes a todas;
  * los que llevan el nombre de una preparación se añaden a los comunes solo en ella.
  * Si hay una sola preparación, sin nombre, y varias listas de ingredientes con nombre, cada lista es una
  * variante con los mismos pasos (ej. tres marinadas que se preparan igual).
  */
-function parseRecipe(md) {
-	const sections = splitSections(stripFrontmatter(md));
+function buildRecipe(sections, notesAbove) {
+	const heading = (s) => `${s.hashes} ${s.title}`;
 	let all = sections.filter((s) => s.kind === 'steps')
-		.map(({ key, title, lines }) => ({ key, title, steps: parseSteps(lines) }));
+		.map((s) => ({ key: s.key, title: s.title, heading: heading(s), steps: parseSteps(s.lines) }));
 	const lists = sections.filter((s) => s.kind === 'ingredients' && s.key);
 	const sharedSteps = all.length === 1 && all[0].key === '' && all[0].steps.length > 0 && lists.length > 1;
-	if (sharedSteps) all = lists.map(({ key, name }) => ({ key, title: name, steps: all[0].steps }));
+	if (sharedSteps) all = lists.map((s) => ({ key: s.key, title: s.name, heading: heading(s), steps: all[0].steps }));
 	const isOwn = (s) => s.key !== '' && all.some((v) => v.key === s.key);
 	const ofKind = (kind, key) => {
 		const list = sections.filter((s) => s.kind === kind);
 		return [...list.filter((s) => !isOwn(s)), ...list.filter((s) => isOwn(s) && s.key === key)];
 	};
 	const usable = all.filter((v) => v.steps.length);
-	const variants = usable.length ? usable : [all[0] || { key: '', title: '', steps: [] }];
+	const variants = usable.length ? usable : [all[0] || { key: '', title: '', heading: '', steps: [] }];
 	for (const v of variants) {
 		v.ingredients = ofKind('ingredients', v.key).flatMap((s) => {
 			const groups = parseIngredients(s.lines);
 			if (s.key && groups.length && !groups[0].title) groups[0].title = s.title;
 			return groups.map((g) => Object.assign(g, { variant: isOwn(s) ? s.key : '' }));
 		});
-		v.notes = ofKind('notes', v.key).map((s) => {
+		v.notes = [...ofKind('notes', v.key), ...notesAbove].map((s) => {
 			const text = s.lines.join('\n').trim();
-			return text && s.key && !isOwn(s) ? `## ${s.title}\n${text}` : text;
+			return text && s.key && (!isOwn(s) || notesAbove.includes(s)) ? `## ${s.title}\n${text}` : text;
 		}).filter(Boolean).join('\n\n');
 	}
 	const { ingredients, steps, notes } = variants[0];
 	return {
 		ingredients, steps, notes, variants, sharedSteps,
-		empty: all.filter((v) => !v.steps.length).map((v) => v.title),
-		orphans: sections.filter((s) => s.kind !== 'steps' && s.key && all.length && !isOwn(s)).map((s) => s.title),
+		hashes: sections.length ? sections[0].hashes : '#', // nivel de título de las secciones de esta receta
+		empty: all.filter((v) => !v.steps.length).map((v) => v.heading),
+		orphans: sections.filter((s) => s.kind !== 'steps' && s.key && all.length && !isOwn(s)).map(heading),
 		found: new Set(sections.map((s) => s.kind)),
 	};
 }
@@ -403,13 +448,11 @@ function lintRecipe(md, fm) {
 	if (servings == null || String(servings).trim() === '') issues.push(S.noServings);
 
 	const body = stripFrontmatter(md);
-	const { variants, sharedSteps, empty, orphans, found } = parseRecipe(md);
-	if (!found.has('ingredients')) issues.push(S.missingSection(S.secIngredients));
-	else if (variants.every((v) => !v.ingredients.length)) issues.push(S.emptySection(S.secIngredients));
-	else variants.filter((v) => !v.ingredients.length).forEach((v) => issues.push(S.variantNoIngredients(v.title)));
-	if (!found.has('steps')) issues.push(S.missingSection(S.secSteps));
-	empty.forEach((title) => issues.push(S.emptySection(title)));
-	orphans.forEach((title) => issues.push(S.orphanSection(title)));
+	const recipes = parseRecipes(md);
+	for (const recipe of recipes) {
+		const found = lintSections(recipe).concat(lintSteps(recipe));
+		issues.push(...(recipes.length > 1 && recipe.title ? found.map((i) => S.inVariant(recipe.title, i)) : found));
+	}
 
 	// Saltos de línea alrededor de los headings
 	const lines = body.split(/\r?\n/);
@@ -417,11 +460,29 @@ function lintRecipe(md, fm) {
 	lines.forEach((line, i) => {
 		if (!HEADING_RE.test(line)) return;
 		if (i > firstContent && lines[i - 1].trim() !== '' && !HEADING_RE.test(lines[i - 1])) issues.push(S.blankBefore(line.trim()));
-		if (i + 1 < lines.length && lines[i + 1].trim() === '' && lines.slice(i + 1).some((l) => l.trim()))
+		// Entre dos títulos seguidos (# Salsa rosa, ## Ingredientes) la línea en blanco es opcional.
+		const next = lines.slice(i + 1).find((l) => l.trim());
+		if (next && lines[i + 1].trim() === '' && !HEADING_RE.test(next))
 			issues.push(S.blankAfter(line.trim()));
 	});
 
-	// Pasos
+	return issues;
+}
+
+function lintSections({ variants, hashes, empty, orphans, found }) {
+	const issues = [];
+	const ingredients = `${hashes} ${S.secIngredients}`;
+	if (!found.has('ingredients')) issues.push(S.missingSection(ingredients));
+	else if (variants.every((v) => !v.ingredients.length)) issues.push(S.emptySection(ingredients));
+	else variants.filter((v) => !v.ingredients.length).forEach((v) => issues.push(S.variantNoIngredients(v.heading, ingredients)));
+	if (!found.has('steps')) issues.push(S.missingSection(`${hashes} ${S.secSteps}`));
+	empty.forEach((h) => issues.push(S.emptySection(h)));
+	orphans.forEach((h) => issues.push(S.orphanSection(h)));
+	return issues;
+}
+
+function lintSteps({ variants, sharedSteps }) {
+	const issues = [];
 	for (const v of sharedSteps ? variants.slice(0, 1) : variants) {
 		const report = (issue) => issues.push(variants.length > 1 && !sharedSteps ? S.inVariant(v.title, issue) : issue);
 		v.steps.forEach((s) => {
@@ -737,6 +798,9 @@ class CookingView extends ItemView {
 		const titles = header.createDiv('mc-titles');
 		this.titleEl = titles.createDiv('mc-title');
 		this.counterEl = titles.createDiv('mc-counter');
+		this.switchBtn = header.createEl('button', { cls: 'mc-icon-btn mc-switch is-hidden', attr: { 'aria-label': S.chooseOtherRecipe } });
+		obsidian.setIcon(this.switchBtn, 'list');
+		this.switchBtn.onclick = () => this.showRecipes();
 		this.awakeBtn = header.createEl('button', { cls: 'mc-icon-btn mc-awake' });
 		this.awakeBtn.onclick = () => {
 			const a = this.plugin.awake;
@@ -816,12 +880,18 @@ class CookingView extends ItemView {
 		this.file = file;
 		this.title = file.basename;
 		const md = await this.app.vault.cachedRead(file);
-		const recipe = parseRecipe(md);
+		this.recipes = parseRecipes(md);
 		const fm = (this.app.metadataCache.getFileCache(file) || {}).frontmatter || {};
+		const session = this.plugin.recipes[this.filePath] || (this.plugin.recipes[this.filePath] = { key: null, choosing: true });
+		const recipe = this.recipes.find((x) => x.key === session.key) || this.recipes[0];
+		if (recipe.key !== session.key) { session.key = recipe.key; session.choosing = true; }
 		this.recipe = recipe;
-		const chosen = this.plugin.variants[this.filePath];
+		this.recipeId = `${this.filePath}#${recipe.key}`;
+		const chosen = this.plugin.variants[this.recipeId];
 		this.variant = recipe.variants.find((v) => v.key === chosen) || recipe.variants[0];
-		this.cards = recipe.variants.length > 1 ? [{ kind: 'choose' }] : [];
+		this.cards = this.recipes.length > 1 ? [{ kind: 'recipes' }] : [];
+		const first = this.cards.length;
+		if (recipe.variants.length > 1) this.cards.push({ kind: 'choose' });
 		const missing = missingSections(this.variant);
 		if (missing.length) this.cards.push({ kind: 'invalid', missing });
 		else {
@@ -829,15 +899,29 @@ class CookingView extends ItemView {
 			this.variant.steps.forEach((s) => this.cards.push({ kind: 'step', step: s }));
 			this.cards.push({ kind: 'end' });
 		}
-		const saved = this.plugin.positions[this.filePath];
-		this.index = Math.min(saved || 0, this.cards.length - 1);
+		const saved = this.plugin.positions[this.recipeId];
+		this.index = first && session.choosing ? 0 : Math.min(Math.max(saved || 0, first), this.cards.length - 1);
 		if (this.cardEl) this.render();
+	}
+
+	/** Vuelve a la lista de recetas de la nota. Cada una recuerda por dónde iba. */
+	showRecipes() {
+		this.plugin.recipes[this.filePath].choosing = true;
+		this.index = 0;
+		this.render();
+		this.cardEl.scrollTop = 0;
+	}
+
+	async chooseRecipe(recipe) {
+		this.plugin.recipes[this.filePath] = { key: recipe.key, choosing: false };
+		await this.loadRecipe();
+		this.cardEl.scrollTop = 0;
 	}
 
 	/** Elige una preparación y pasa a sus ingredientes. */
 	async choose(variant) {
-		this.plugin.variants[this.filePath] = variant.key;
-		this.plugin.positions[this.filePath] = 1;
+		this.plugin.variants[this.recipeId] = variant.key;
+		this.plugin.positions[this.recipeId] = this.cards.findIndex((c) => c.kind === 'choose') + 1;
 		await this.loadRecipe();
 		this.cardEl.scrollTop = 0;
 	}
@@ -845,28 +929,36 @@ class CookingView extends ItemView {
 	go(delta) {
 		const i = Math.max(0, Math.min(this.cards.length - 1, this.index + delta));
 		if (i === this.index) return;
+		if (this.cards[i].kind === 'recipes') { this.showRecipes(); return; }
+		if (this.cards[this.index].kind === 'recipes') { void this.chooseRecipe(this.recipe); return; }
 		this.index = i;
-		this.plugin.positions[this.filePath] = i;
+		this.plugin.positions[this.recipeId] = i;
 		this.render();
 		this.cardEl.scrollTop = 0;
 	}
 
 	renderHeader() {
-		this.titleEl.setText(this.title);
-		const steps = this.variant ? this.variant.steps.length : 0;
 		const card = this.cards[this.index];
+		const several = !!this.recipes && this.recipes.length > 1 && !!card && card.kind !== 'recipes';
+		this.titleEl.setText(several ? this.recipeTitle(this.recipe) : this.title);
+		this.switchBtn.toggleClass('is-hidden', !several);
+		const steps = this.variant ? this.variant.steps.length : 0;
 		let counter = '';
 		if (!card) counter = '';
+		else if (card.kind === 'recipes') counter = S.counterRecipes(this.recipes.length);
 		else if (card.kind === 'choose') counter = S.counterChoose(this.recipe.variants.length);
 		else if (card.kind === 'ingredients') counter = S.counterIngredients;
 		else if (card.kind === 'step') counter = S.counterStep(card.step.n, steps);
 		else if (card.kind === 'invalid') counter = S.counterInvalid;
 		else counter = S.counterEnd;
-		if (card && card.kind !== 'choose' && this.recipe.variants.length > 1) counter += ` · ${this.variant.title}`;
+		if (card && card.kind !== 'recipes' && card.kind !== 'choose' && this.recipe.variants.length > 1) counter += ` · ${this.variant.title}`;
 		this.counterEl.setText(counter);
 		const pct = this.cards.length > 1 ? (this.index / (this.cards.length - 1)) * 100 : 100;
 		setCssVar(this.progressEl, '--sc-progress', `${pct}%`);
 	}
+
+	/** Las secciones sueltas de la nota, fuera de cualquier título, toman el nombre de la nota. */
+	recipeTitle(recipe) { return recipe.title ? plainText(recipe.title) : this.title; }
 
 	renderAwake() {
 		if (!this.awakeBtn) return;
@@ -893,7 +985,15 @@ class CookingView extends ItemView {
 		this.nextBtn.setText(card && card.kind === 'ingredients' ? S.start : S.next);
 		if (!card) return;
 
-		if (card.kind === 'choose') this.renderChoose(el);
+		if (card.kind === 'recipes') {
+			this.renderOptions(el, S.chooseRecipeTitle, this.recipes.map((x) => ({
+				text: this.recipeTitle(x), selected: x === this.recipe, pick: () => this.chooseRecipe(x),
+			})));
+		} else if (card.kind === 'choose') {
+			this.renderOptions(el, S.chooseTitle, this.recipe.variants.map((v) => ({
+				text: v.title, selected: v === this.variant, pick: () => this.choose(v),
+			})));
+		}
 		else if (card.kind === 'invalid') this.renderInvalid(el, card);
 		else if (card.kind === 'ingredients') this.renderIngredients(el, card);
 		else if (card.kind === 'step') this.renderStep(el, card.step);
@@ -925,23 +1025,23 @@ class CookingView extends ItemView {
 		window.requestAnimationFrame(() => this.fitToScreen());
 	}
 
-	renderChoose(el) {
-		el.createEl('h2', { cls: 'mc-card-title', text: S.chooseTitle });
+	renderOptions(el, title, options) {
+		el.createEl('h2', { cls: 'mc-card-title', text: title });
 		const list = el.createDiv('mc-variants');
-		for (const v of this.recipe.variants) {
-			const btn = list.createEl('button', { cls: 'mc-variant', text: v.title });
-			btn.toggleClass('is-selected', v === this.variant);
-			btn.setAttr('aria-pressed', String(v === this.variant));
-			btn.onclick = () => this.choose(v);
+		for (const { text, selected, pick } of options) {
+			const btn = list.createEl('button', { cls: 'mc-variant', text });
+			btn.toggleClass('is-selected', selected);
+			btn.setAttr('aria-pressed', String(selected));
+			btn.onclick = pick;
 		}
 	}
 
 	renderInvalid(el, card) {
 		el.createEl('h2', { cls: 'mc-card-title', text: S.invalidTitle });
-		const list = card.missing.map((m) => `“# ${m}”`).join(S.and);
+		const list = card.missing.map((m) => `“${this.recipe.hashes} ${m}”`).join(S.and);
 		el.createDiv({ cls: 'mc-warning', text: S.invalidBody(list) });
 		el.createDiv({ cls: 'mc-meta', text: S.minFormat });
-		el.createEl('pre', { cls: 'mc-template', text: S.template.replace(/^---[\s\S]*?---\n\n/, '').replace(`# ${S.secNotes}\n`, `# ${S.secNotes} ${S.optional}\n`) });
+		el.createEl('pre', { cls: 'mc-template', text: S.template.replace(/^---[\s\S]*?---\n\n/, '').replace(`# ${S.secNotes}\n`, `# ${S.secNotes} ${S.optional}\n`).replace(/^#/gm, this.recipe.hashes) });
 		const btn = el.createEl('button', { cls: 'mod-cta mc-open-note', text: S.openNote });
 		btn.onclick = () => { if (this.file) this.app.workspace.getLeaf(false).openFile(this.file); };
 	}
@@ -953,7 +1053,7 @@ class CookingView extends ItemView {
 			el.createDiv({ cls: 'mc-meta', text: S.servings(servings) });
 		}
 		el.createDiv({ cls: 'mc-hint', text: S.tapHint });
-		const checked = this.plugin.checked[this.filePath] || (this.plugin.checked[this.filePath] = new Set());
+		const checked = this.plugin.checked[this.recipeId] || (this.plugin.checked[this.recipeId] = new Set());
 		this.variant.ingredients.forEach((g, gi) => {
 			if (g.title) el.createEl('h3', { cls: 'mc-group', text: g.title });
 			const list = el.createDiv('mc-ingredients');
@@ -980,7 +1080,7 @@ class CookingView extends ItemView {
 		if (step.timers.length) {
 			const box = el.createDiv('mc-step-timers');
 			for (const t of step.timers) {
-				const key = `${this.filePath}#${this.variant.key}#${step.n}#${t.key}`;
+				const key = `${this.recipeId}#${this.variant.key}#${step.n}#${t.key}`;
 				const btn = box.createEl('button', { cls: 'mc-start-timer' });
 				btn.dataset.key = key;
 				btn.dataset.text = t.min === t.max ? formatShort(t.min) : `${formatShort(t.min)} ${S.upTo(formatShort(t.max))}`;
@@ -989,7 +1089,7 @@ class CookingView extends ItemView {
 					if (running) return;
 					this.plugin.timers.start({
 						key,
-						label: S.stepLabel(step.n, t.text) + (this.recipe.variants.length > 1 ? ` · ${this.variant.title}` : ''),
+						label: (this.recipes.length > 1 ? `${this.recipeTitle(this.recipe)} · ` : '') + S.stepLabel(step.n, t.text) + (this.recipe.variants.length > 1 ? ` · ${this.variant.title}` : ''),
 						recipe: this.title,
 						seconds: t.min,
 						extra: t.max - t.min,
@@ -1007,7 +1107,14 @@ class CookingView extends ItemView {
 		}
 		if (this.recipe.variants.length > 1) {
 			const btn = el.createEl('button', { cls: 'mc-choose-other', text: S.chooseOther });
-			btn.onclick = () => this.go(-this.index);
+			btn.onclick = () => this.go(this.cards.findIndex((c) => c.kind === 'choose') - this.index);
+		}
+		if (this.recipes.length > 1) {
+			const btn = el.createEl('button', { cls: 'mc-choose-other', text: S.chooseOtherRecipe });
+			btn.onclick = () => {
+				delete this.plugin.positions[this.recipeId]; // terminada: la próxima vez, desde el principio
+				this.showRecipes();
+			};
 		}
 	}
 
@@ -1108,9 +1215,11 @@ class ModoCocinaPlugin extends Plugin {
 		this.awake = new KeepAwake();
 		this.registerDomEvent(document, 'visibilitychange', () => this.awake.onVisibilityChange());
 		this.timers = new TimerManager();
-		this.positions = {}; // ruta → tarjeta actual (durante la sesión)
-		this.variants = {}; // ruta → preparación elegida (durante la sesión)
-		this.checked = {}; // ruta → ingredientes marcados (durante la sesión)
+		// Estado durante la sesión. «Receta» es la ruta de la nota más la clave de la receta dentro de ella.
+		this.recipes = {}; // ruta → última receta elegida y si se está en la lista de recetas
+		this.positions = {}; // receta → tarjeta actual
+		this.variants = {}; // receta → preparación elegida
+		this.checked = {}; // receta → ingredientes marcados
 
 		this.registerView(VIEW_TYPE, (leaf) => new CookingView(leaf, this));
 
@@ -1229,5 +1338,5 @@ class ModoCocinaPlugin extends Plugin {
 
 module.exports = {
 	default: ModoCocinaPlugin,
-	_internals: { parseDuration, findTimers, parseRecipe, lintRecipe, getTags, formatShort, setLanguage, detectLanguage, STRINGS },
+	_internals: { parseDuration, findTimers, parseRecipe, parseRecipes, lintRecipe, getTags, formatShort, setLanguage, detectLanguage, STRINGS },
 };

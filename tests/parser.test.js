@@ -15,7 +15,7 @@ Module._load = function (request, ...rest) {
 	}
 	return realLoad.call(this, request, ...rest);
 };
-const { parseDuration, findTimers, parseRecipe, lintRecipe, setLanguage, formatShort } = require('../src/sous-chef.js')._internals;
+const { parseDuration, findTimers, parseRecipe, parseRecipes, lintRecipe, setLanguage, formatShort } = require('../src/sous-chef.js')._internals;
 setLanguage('es'); // los tests de abajo esperan mensajes en español; los de inglés lo cambian
 
 const span = (s) => {
@@ -173,4 +173,63 @@ test('variantes: varias listas de ingredientes con una sola preparación', () =>
 	assert.strictEqual(lintRecipe(md, null).filter((i) => /30 minutos/.test(i)).length, 1, 'los pasos comunes se revisan una vez');
 	const one = '# Ingredientes\n- 1 ajo\n\n# Ingredientes extra\n- 1 limón\n\n# Preparación\n- Mezclar.\n';
 	assert.deepStrictEqual(summary(one), [['Preparación', 1, ['1 ajo', '1 limón']]], 'con una sola lista con nombre no hay nada que elegir');
+});
+
+const SAUCES = `# Salsas
+
+## Salsa holandesa
+
+### Ingredientes
+#### Base
+- 3 yemas
+
+### Preparación en olla
+- Montar **10 min.**
+
+### Preparación en Thermomix
+- Mezclar (6 min. / vel. 4 / 70 ºC).
+
+### Notas
+- Servir templada.
+
+## Salsa rosa
+
+### Ingredientes
+- 200 g. de mayonesa
+
+### Preparación
+- Mezclar.
+
+# Notas
+- Duran 2 días.
+`;
+
+test('varias recetas en una nota, con variantes y notas generales', () => {
+	const up = SAUCES.replace('# Salsas\n\n', '').replace(/^##/gm, '#'); // sin el título general
+	for (const md of [SAUCES, up]) {
+		const recipes = parseRecipes(md);
+		assert.deepStrictEqual(recipes.map((r) => [r.title, r.variants.map((v) => v.title)]), [
+			['Salsa holandesa', ['Preparación en olla', 'Preparación en Thermomix']],
+			['Salsa rosa', ['Preparación']],
+		]);
+		assert.deepStrictEqual(recipes[0].ingredients.map((g) => [g.title, g.items]), [['Base', ['3 yemas']]]);
+		assert.strictEqual(recipes[0].notes, '- Servir templada.\n\n- Duran 2 días.');
+		assert.strictEqual(recipes[1].notes, '- Duran 2 días.');
+		assert.deepStrictEqual(lintRecipe('---\ntags:\n  - receta/salsa\n---\n\n' + md, { tags: ['receta/salsa'], comensales: 4 }), []);
+	}
+});
+
+test('varias recetas: títulos repetidos, título único y secciones que solo son contenido', () => {
+	const one = '## Ingredientes\n- 1 huevo\n\n## Preparación\n- Batir.\n';
+	assert.strictEqual(parseRecipes('# Tortilla\n' + one).length, 1);
+	assert.deepStrictEqual(parseRecipes('# A\n' + one + '\n# A\n' + one).map((r) => r.key), ['a#1', 'a#2']);
+	const notes = parseRecipes('# Ingredientes\n- 1 huevo\n\n# Preparación\n- Batir.\n\n# Notas\n## Preparación antigua\n- Otra.\n');
+	assert.strictEqual(notes.length, 1);
+	assert.match(notes[0].notes, /Preparación antigua/);
+});
+
+test('varias recetas: la revisión dice en cuál está el problema', () => {
+	const issues = lintRecipe('# Rosa\n## Ingredientes\n- 1 huevo\n\n# Verde\n## Ingredientes\n- 1 ajo\n\n## Preparación\n- Cocer 10 minutos.\n', null);
+	assert.ok(issues.includes('Rosa · Falta la sección «## Preparación» (obligatoria).'));
+	assert.ok(issues.some((i) => /^Verde · Paso 1: «10 minutos»/.test(i)));
 });

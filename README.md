@@ -17,6 +17,7 @@ Works on iPhone, iPad, Android and desktop.
 - **Navigation** with *Previous / Next* buttons, swipes or the arrow keys.
 - **Timers** with countdown: several at once, always visible at the top while you move between steps. Pause, add a minute or cancel. When they finish they ring and flash until you stop them.
 - **Screen always on** while the cooking view is open.
+- **Several recipes in one note** (sauces, sides…) and **several ways to make the same one** (pot, Thermomix…): the cooking view lets you choose.
 - **Recipe notes** on the last card.
 - **Format check**: a command lists the recipes that don't follow the format, and why.
 
@@ -44,9 +45,9 @@ If a required section is missing, the cooking view doesn't start and explains wh
 
 Optionally, the note's properties can include `servings` (or `comensales`), shown on the ingredients card, and a `recipe/<type>` (or `receta/<type>`) tag.
 
-### Several versions in one recipe
+### Several versions of one recipe
 
-If the note has more than one instructions section, the cooking view starts by asking which one you want. Name them after the section word: `# Instructions 1` and `# Instructions 2`, `# Instructions for dish A` and `# Instructions for dish B`, `# Instructions in the oven` and `# Instructions with Thermomix`…
+If the recipe has more than one instructions section, the cooking view starts by asking which one you want. Name them after the section word: `# Instructions 1` and `# Instructions 2`, `# Instructions for dish A` and `# Instructions for dish B`, `# Instructions in the oven` and `# Instructions with Thermomix`…
 
 ```markdown
 # Ingredients
@@ -75,6 +76,39 @@ If the note has more than one instructions section, the cooking view starts by a
 - If only the ingredients change (three marinades made the same way), write several `# Ingredients <name>` sections and **a single `# Instructions`**: you choose between the lists and the steps are the same.
 - Names must match, ignoring case, accents and linking words (*in, with, for, the*).
 - For **parts of the same version** (dough, filling…), use `##` subheadings inside `# Instructions`: each `# Instructions …` is an alternative.
+
+### Several recipes in one note
+
+For small recipes you want to keep together, such as sauces, put each one under its own heading and move the sections down one level:
+
+```markdown
+# Hollandaise
+## Ingredients
+- 3 egg yolks
+- 200 g butter
+
+## Instructions for the pan
+- Whisk the **3 egg yolks** over simmering water and add the melted **butter**.
+
+## Instructions for Thermomix
+- Mix everything (6 min / speed 4 / 70 ºC).
+
+# Cocktail sauce
+## Ingredients
+- 200 g mayonnaise
+- 40 g ketchup
+
+## Instructions
+- Mix the **mayonnaise** and the **ketchup**.
+
+# Notes
+- They keep for 2 days in the fridge.
+```
+
+- The cooking view asks for the recipe first and then, if it has several, the version. The list button in the header switches recipes at any time: each one remembers its step and ticked ingredients, and the timers of all of them stay visible.
+- A recipe is **any heading that directly contains ingredients and instructions**, whatever its level: `# Sauces` → `## Hollandaise` → `### Ingredients` works too.
+- Ingredients and steps aren't shared between recipes. Each recipe's notes go inside it; a general `# Notes` appears in all of them.
+- Properties (`servings`, tags) belong to the whole note. If two recipes need different values, keep them in separate notes.
 
 ### Where to keep your recipes
 
